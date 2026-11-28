@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Yard Club</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0b10"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Yard Club">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -236,6 +237,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .cdark h2{font-size:24px;margin:16px 0 6px}.cdark p{color:#c7cbd8;margin:0 auto 14px;max-width:32ch}.cnum{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:28px;color:#f2b632;margin-bottom:14px;letter-spacing:.02em}
 .cdark .btn svg{width:22px;height:22px}
 .hours{display:flex;justify-content:center;margin:14px 0 0;color:var(--mute);font-size:14px}.hours span{display:inline-flex;gap:6px;align-items:center}.hours svg{width:16px;height:16px}
+.pushc{display:flex;gap:12px;background:#0b0b10;color:#fff;border-radius:20px;padding:16px;margin:-6px 0 18px}.pushc .pi{flex:none;width:44px;height:44px;border-radius:12px;background:rgba(242,182,50,.15);color:#f2b632;display:grid;place-items:center}.pushc .pi svg{width:24px;height:24px}.pushc b{font-size:17px}.pushc p{margin:4px 0 12px;color:#c7cbd8;font-size:14px}.pushc .row>*{flex:0 0 auto}
+.steps{padding-inline-start:20px;line-height:1.8}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-inline-start:6px;white-space:nowrap}
 @media(min-width:760px){.app.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}}
 @media(max-width:380px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -287,12 +290,12 @@ const COURT=`<svg viewBox="0 0 440 262" role="img" aria-label="padel court"><def
 /* ---------- data ---------- */
 const TB={players:['yard_players',{id:'id',phone:'phone',name:'name',level:'level',side:'side',blocked:'blocked',created:'created'}],
  events:['yard_events',{id:'id',no:'no',type:'type',title:'title',venue:'venue',date:'date',time:'time',duration:'duration',courts:'courts',perCourt:'per_court',max:'max',maxTeams:'max_teams',price:'price',level:'level',cancelHours:'cancel_hours',needsApproval:'needs_approval',visibility:'visibility',code:'code',showNames:'show_names',points:'points',notes:'notes',status:'status',img:'img',rounds:'rounds',bracket:'bracket'}],
- regs:['yard_regs',{id:'id',eventId:'event_id',playerId:'player_id',partnerId:'partner_id',side:'side',status:'status',solo:'solo',court:'court',at:'at'}],
+ regs:['yard_regs',{id:'id',eventId:'event_id',playerId:'player_id',partnerId:'partner_id',side:'side',status:'status',solo:'solo',court:'court',at:'at',paid:'paid'}],
  thumbs:['yard_thumbs',{id:'id',eventId:'event_id',from:'from_id',to:'to_id'}],
  notes:['yard_notes',{id:'id',type:'type',eventId:'event_id',regId:'reg_id',at:'at',seen:'seen'}],
  audit:['yard_audit',{id:'id',at:'at',by:'by',a:'a',detail:'detail'}],
  admins:['yard_admins',{id:'id',email:'email',name:'name',role:'role',blocked:'blocked'}]};
-const fromRow=(k,r)=>{const m=TB[k][1],o={};for(const j in m)o[j]=r[m[j]]??(j==='rounds'?[]:j==='courts'?[]:null);if(k==='events'){o.price=+o.price||0;o.img=o.img||'';o.code=o.code||'';o.notes=o.notes||'';o.level=o.level||''}if(k==='regs')o.side=o.side||'';return o};
+const fromRow=(k,r)=>{const m=TB[k][1],o={};for(const j in m)o[j]=r[m[j]]??(j==='rounds'?[]:j==='courts'?[]:null);if(k==='events'){o.price=+o.price||0;o.img=o.img||'';o.code=o.code||'';o.notes=o.notes||'';o.level=o.level||''}if(k==='regs'){o.side=o.side||'';o.paid=!!o.paid}return o};
 const toRow=(k,o)=>{const m=TB[k][1],r={};for(const j in m)if(j in o)r[m[j]]=o[j]===undefined?null:o[j];return r};
 let SESS={me:null,phone:'',lang:'ar'},SNAP={},ADMIN_UID=null,syncing=null,dirty=false;
 function saveSess(){try{localStorage.setItem(KEY,JSON.stringify(SESS))}catch(x){}}
@@ -448,7 +451,7 @@ ${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسم�
  const open=up.filter(x=>x.type!=='tournament'&&x.visibility==='public'&&x.status==='open'&&!myReg(x));
  const days=[...new Set(open.map(x=>x.date))];
  return brandTop()+`<main class="app"><section class="mebar"><span class="av">${e([...me.name.trim()][0]||'?')}</span><span class="mid"><b>${e(me.name)}</b><small dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</small></span><button class="chg" data-act="signout">${L('تغيير الرقم','Change')}</button></section>
-<div class="qrow"><button data-act="go" data-v="me">${I.user}${L('سجلي','My records')}</button><button data-act="go" data-v="club">${I.list}${L('الترتيب','Standings')}</button><button data-act="go" data-v="thist">${I.trophy}${L('البطولات السابقة','Past cups')}</button></div>
+<div class="qrow"><button data-act="go" data-v="me">${I.user}${L('سجلي','My records')}</button><button data-act="go" data-v="club">${I.list}${L('الترتيب','Standings')}</button><button data-act="go" data-v="thist">${I.trophy}${L('البطولات السابقة','Past cups')}</button></div>${pushCard()}
 ${tours.length?`<h2 class="sh">${L('البطولات','Tournaments')}</h2>${tours.map(tourCard).join('')}`:''}
 ${mine.length?`<h2 class="sh">${L('فعالياتك','Your events')}<small>${mine.length}</small></h2><div class="pgrid">${mine.map(pCard).join('')}</div>`:''}
 <h2 class="sh">${L('سجّل الحين','Sign up now')}<small>${open.length}</small></h2>${days.length?days.map(d=>{const l=open.filter(x=>x.date===d);return `<h3 class="dh">${e(relDay(d))}<small>${e(fDate(d,{day:'numeric',month:'long'}))}</small></h3><div class="pgrid">${l.map(pCard).join('')}</div>`}).join(''):`<p class="empty">${L('لا توجد فعاليات جديدة مفتوحة حاليًا.','No new events open right now.')}</p>`}
@@ -484,6 +487,7 @@ V.event=p=>{const ev=EV(p.id);if(!ev)return top('',1)+`<main class="app"><p clas
   const canCancel=r.status!=='approved'||new Date()<dl;
   box=`<div class="status">${pill(r.status)}<p style="margin:0">${ex}</p>${r.partnerId?`<p class="meta" style="margin:0">${L('الفريق','Team')}: ${e(regName(r))}</p>`:''}${ev.type==='sides'&&r.side?`<p class="meta" style="margin:0">${L('جهتك','Your side')}: ${r.side==='L'?L('يسار','Left'):L('يمين','Right')}</p>`:''}
   ${r.status==='cancel_req'?`<button class="btn ghost" data-act="undo" data-id="${ev.id}">${L('تراجع عن طلب الإلغاء','Keep my spot')}</button>`:canCancel?`<button class="btn ghost" data-act="cancel" data-id="${ev.id}">${r.status==='approved'?L('طلب إلغاء التسجيل','Request cancellation'):L('إلغاء الطلب','Withdraw request')}</button>`:''}
+  ${r.status==='approved'?`<p class="small" style="margin:0">${L('الدفع','Payment')}: ${r.paid?`<b style="color:var(--ok)">${L('تم ✓','Received ✓')}</b>`:L('لم يُسجّل بعد','not recorded yet')}</p>`:''}
   ${r.status==='approved'?`<p class="small" style="margin:0">${new Date()<dl?L('يمكنك الإلغاء حتى ','You can cancel until ')+e(fDT(dl)):L('انتهى وقت الإلغاء.','Cancellation closed.')}</p>`:''}</div>`}
  else if(ev.status!=='open')box=`<p class="mute">${L('التسجيل مغلق لهذه الفعالية.','Registration is closed for this event.')}</p>`;
  else{let extra='';
@@ -554,6 +558,7 @@ function plist(){const q=S.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');const l
  return l.length?l.slice(0,150).map(p=>`<button class="pr click" data-act="pl" data-id="${p.id}"><span><b>${e(p.name)}</b>${isBlocked(p)?`<span class="tag" style="color:var(--bad)">${L('محظور','Blocked')}</span>`:''}<small>${showPhone(p.phone)} · ${e(p.level)}${p.side?' · '+(p.side==='L'?L('يسار','Left'):L('يمين','Right')):''}</small></span><span class="meta">${DB.regs.filter(r=>inReg(r,p.id)&&r.status==='approved').length} ${L('فعالية','events')}</span></button>`).join(''):`<p class="empty">${L('لا يوجد لاعبون.','No players.')}</p>`}
 function settingsHTML(ad){const sup=ad.role==='super';
  return `<div class="cols"><div><section class="card"><h2>${L('النادي','Club')}</h2><label class="fld"><span>${L('اسم النادي','Club name')}</span><input id="s_club" value="${e(DB.settings.club)}"></label><label class="fld"><span>${L('رقم واتساب للتواصل','WhatsApp contact number')}</span><input id="s_wa" dir="ltr" inputmode="tel" value="${e(DB.settings.whatsapp)}"></label><button class="btn wide" data-act="saveset">${L('حفظ','Save')}</button></section>
+<section class="card"><h2>${L('تنبيهات المنظّم','Organizer alerts')}</h2><p class="small">${L('يوصلك إشعار على هالجهاز كل ما سجّل لاعب أو طلب إلغاء.','Get a notification on this device whenever someone registers or asks to cancel.')}</p>${S.push==='on'?`<span class="pill ok">${L('التنبيهات مفعّلة على هالجهاز','Alerts on for this device')}</span> <button class="btn ghost sm" data-act="pushon" data-admin="1">${L('تحديث','Refresh')}</button>`:`<button class="btn wide" data-act="pushon" data-admin="1">${L('فعّل التنبيهات','Turn on alerts')}</button>`}</section>
 <section class="card"><h2>${L('حسابي','My account')}</h2><p style="margin:0"><b>${e(ad.name)}</b></p><p class="mute" style="margin:0 0 12px" dir="ltr">${e(ad.email)}</p><span class="pill blue">${ad.role==='super'?L('مدير رئيسي','Super admin'):L('منظّم','Organizer')}</span>
 <label class="fld"><span>${L('تغيير الإيميل','Change email')}</span><div class="row"><input id="ch_e" type="email" dir="ltr" placeholder="new@email.com" aria-label="email"><button class="btn soft" style="flex:0 0 auto" data-act="chemail">${L('تغيير','Change')}</button></div></label>
 <label class="fld"><span>${L('تغيير كلمة المرور','Change password')}</span><div class="row"><input id="ch_p" type="password" dir="ltr" placeholder="••••••" aria-label="password"><button class="btn soft" style="flex:0 0 auto" data-act="chpw">${L('تغيير','Change')}</button></div></label>
@@ -574,17 +579,17 @@ function regsPanel(ev){const T=ev.type==='tournament',SD=ev.type==='sides';
  const row=r=>{const pl=P(r.playerId)||{};const b=(s,l,cls)=>`<button class="btn ${cls||'ghost'} sm" data-act="rs" data-id="${r.id}" data-s="${s}">${l}</button>`;
   const acts={pending:b('approved',L('اعتماد','Approve'),'ok')+b('waitlist',L('انتظار','Waitlist'))+b('rejected',L('رفض','Reject')),
    waitlist:b('approved',L('اعتماد','Approve'),'ok')+b('rejected',L('رفض','Reject')),
-   approved:`<button class="btn ghost sm" data-act="replace" data-id="${r.id}">${L('استبدال','Replace')}</button>`+b('waitlist',L('للانتظار','To waitlist'))+b('cancelled',L('إزالة','Remove')),
+   approved:`<button class="btn ${r.paid?'ok':'ghost'} sm" data-act="paid" data-id="${r.id}">${r.paid?L('✓ دفع','✓ Paid'):L('لم يدفع','Unpaid')}</button><button class="btn ghost sm" data-act="replace" data-id="${r.id}">${L('استبدال','Replace')}</button>`+b('waitlist',L('للانتظار','To waitlist'))+b('cancelled',L('إزالة','Remove')),
    cancel_req:b('cancelled',L('تأكيد الإلغاء','Confirm cancel'),'bad')+b('approved',L('إبقاؤه','Keep')),
    cancelled:b('pending',L('إعادة','Restore')),rejected:b('pending',L('إعادة','Restore'))}[r.status];
   return `<div class="pr"><span><b>${e(regName(r))}</b>${SD&&r.side?`<span class="tag">${r.side==='L'?L('يسار','Left'):L('يمين','Right')}</span>`:''}<small>${showPhone(pl.phone||'000000000')} · ${e(pl.level||'')}${r.court?' · '+e(r.court):''}${r.status==='waitlist'?' · #'+waitPos(ev,r):''} · ${ago(r.at)}</small></span><span class="acts">${acts}</span></div>`};
  const grp=(st,title)=>{const l=regs(ev,[st]).sort((a,b)=>a.at-b.at);return l.length?`<section class="card"><h2>${title} <span class="tag">${l.length}</span></h2>${l.map(row).join('')}</section>`:''};
  let warn='';if(SD){const ap=regs(ev,['approved','cancel_req']),l=ap.filter(r=>r.side==='L').length,rr=ap.filter(r=>r.side==='R').length;warn=`<p class="${l===rr&&l%2===0&&l?'info':'note'}">${L(`يسار: ${l} · يمين: ${rr} — اعتمد عددًا زوجيًا ومتساويًا في كل جهة للبدء.`,`Left: ${l} · Right: ${rr} — approve an equal, even number on each side to start.`)}</p>`}
- const a=regs(ev,['approved','cancel_req']).length;
+ const a=regs(ev,['approved','cancel_req']).length,pd=regs(ev,['approved','cancel_req']).filter(x=>x.paid).length;
  const old=regs(ev,['cancelled','rejected']);
  let solo='';if(T){const sl=regs(ev,['solo']),th=(f,t)=>DB.thumbs.some(x=>x.eventId===ev.id&&x.from===f&&x.to===t);
   if(sl.length)solo=`<section class="card"><h2>${L('لاعبون بدون شريك','Solo players')} <span class="tag">${sl.length}</span></h2>${sl.map(x=>{const m=sl.find(y=>y.id!==x.id&&th(x.playerId,y.playerId)&&th(y.playerId,x.playerId));const got=sl.filter(y=>th(y.playerId,x.playerId)).length;return `<div class="pr"><span><b>${e(pName(x.playerId))}</b><small>${showPhone(P(x.playerId).phone)} · ${e(P(x.playerId).level)} · ${L(`اختاره ${got}`,`picked by ${got}`)}</small>${m?`<small style="color:var(--ok);font-weight:600">${L('متوافق مع ','Mutual with ')}${e(pName(m.playerId))}</small>`:''}</span><span class="acts">${m?`<button class="btn ok sm" data-act="pair" data-a="${x.id}" data-b="${m.id}">${L('اجمعهم','Pair them')}</button>`:`<select id="pr_${x.id}" style="width:auto;min-height:38px;padding:4px 8px;font-size:14px" aria-label="partner"><option value="">${L('اختر شريك','Pick partner')}</option>${sl.filter(y=>y.id!==x.id).map(y=>`<option value="${y.id}">${e(pName(y.playerId))}</option>`).join('')}</select><button class="btn ghost sm" data-act="pair" data-a="${x.id}">${L('اجمع','Pair')}</button>`}<button class="btn ghost sm" data-act="rs" data-id="${x.id}" data-s="cancelled">${L('إزالة','Remove')}</button></span></div>`}).join('')}</section>`}
- return `<p class="mute">${T?L('الفرق المعتمدة','Approved teams'):L('المعتمدون','Approved')}: <b style="color:var(--ink)">${a}/${cap(ev)}</b></p>${warn}<div class="cols"><div>${solo}${grp('cancel_req',L('طلبات الإلغاء','Cancellation requests'))}${grp('pending',L('بانتظار الموافقة','Pending approval'))}${grp('approved',T?L('الفرق المعتمدة','Approved teams'):L('المعتمدون','Approved'))}${grp('waitlist',L('قائمة الانتظار','Waiting list'))}
+ return `<p class="mute">${T?L('الفرق المعتمدة','Approved teams'):L('المعتمدون','Approved')}: <b style="color:var(--ink)">${a}/${cap(ev)}</b> · ${L('دفع','Paid')} <b style="color:var(--ok)">${pd}</b> ${L('من','of')} ${a}${ev.price&&a>pd?` · ${L('المتبقي','Outstanding')} <b style="color:var(--bad)">${(a-pd)*ev.price} ${L('ريال','SAR')}</b>`:''}</p>${warn}<div class="cols"><div>${solo}${grp('cancel_req',L('طلبات الإلغاء','Cancellation requests'))}${grp('pending',L('بانتظار الموافقة','Pending approval'))}${grp('approved',T?L('الفرق المعتمدة','Approved teams'):L('المعتمدون','Approved'))}${grp('waitlist',L('قائمة الانتظار','Waiting list'))}
 ${old.length?`<details class="card"><summary>${L('الملغون وغير المعتمدين','Cancelled & not approved')} (${old.length})</summary>${old.map(row).join('')}</details>`:''}</div>
 <div><section class="card"><h2>${T?L('إضافة فريق','Add a team'):L('إضافة لاعب للفعالية','Add a player to this event')}</h2><p class="small">${L('يُضاف معتمدًا مباشرة.','Added as approved straight away.')}</p>
 <div class="grid2"><input id="ap_ph" dir="ltr" inputmode="tel" placeholder="05X XXX XXXX" aria-label="phone"><input id="ap_nm" placeholder="${L('الاسم (لو جديد)','Name (if new)')}" aria-label="name"></div>
@@ -700,7 +705,10 @@ const A={
  async claim(){const c=val('cl_c'),n=val('cl_n');const r=await sb.rpc('yard_claim_admin',{p_code:c,p_name:n});if(r.error)return toast(L('رمز التسجيل غير صحيح','Wrong sign-up code'));closeSheet();await afterAdminAuth()},
  async chemail(){const em=val('ch_e').toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return toast(L('أدخل إيميل صحيح','Enter a valid email'));const r=await sb.rpc('yard_change_email',{p_email:em});if(r.error)return toast((r.error.message||'').includes('email_taken')?L('الإيميل مستخدم في حساب ثاني','Email is used by another account'):L('تعذّر تغيير الإيميل','Could not change email'));const me=DB.admins.find(x=>x.id===ADMIN_UID);if(me)me.email=em;snapshot();await sb.auth.refreshSession();g('ch_e').value='';toast(L('تم تغيير الإيميل — استخدمه في الدخول من الحين','Email changed — use it to sign in from now on'));render()},
  async chpw(){const pw=g('ch_p').value;if(pw.length<6)return toast(L('٦ أحرف على الأقل','At least 6 characters'));const r=await sb.auth.updateUser({password:pw});if(r.error)return toast(L('تعذّر تغيير كلمة المرور','Could not change password'));g('ch_p').value='';toast(L('تم تغيير كلمة المرور','Password changed'))},
- async logout(){await sb.auth.signOut();ADMIN_UID=null;S.stack=[{v:'events',p:{}}];reload()},
+ paid(d){const r=DB.regs.find(x=>x.id===d.id);r.paid=!r.paid;audit(r.paid?['سجّل دفع','Marked paid']:['ألغى الدفع','Marked unpaid'],regName(r));save();render()},
+ async pushon(d){await enablePush(d.admin==='1')},
+ install(){installFlow()},
+ async logout(){if(RT){sb.removeChannel(RT);RT=null}await sb.auth.signOut();ADMIN_UID=null;S.stack=[{v:'events',p:{}}];reload()},
  tab(d){S.tab=d.t;S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];render();scrollTo(0,0)},
  past(d){S.past=d.x==='1';render()},
  aopen(d){S.etab='regs';go('aevent',{id:d.id})},
@@ -781,17 +789,43 @@ document.addEventListener('change',evt=>{const el=evt.target.closest('[data-ch]'
 document.addEventListener('input',evt=>{if(evt.target.dataset.in==='ps'){S.q=evt.target.value;const l=g('plist');if(l)l.innerHTML=plist()}});
 document.addEventListener('keydown',evt=>{if(evt.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(evt.key==='Enter'&&evt.target.tagName==='INPUT'){const id=evt.target.id;if(id==='ph'||id==='nm')A.phone();else if(id==='ap'||id==='ae'||id==='ac')(S.signup?A.asignup:A.asignin)();else if(id==='code')A.code()}});
 
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let SWR=null,INSTALL=null,RT=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(S.push!=='on')render()});
+function pushCard(){if(S.push==='on')return '';const ios=isIOS&&!standalone();
+ return `<section class="pushc"><span class="pi">${I.bell}</span><div><b>${L('خلك على اطلاع','Stay in the loop')}</b><p>${L('إشعار لما نعتمدك أو تطلع من الانتظار، وتذكير قبل فعاليتك بيوم، وتنبيه لما تطلع النتائج.','Get notified when you’re approved or off the waitlist, a reminder the day before, and when results are out.')}</p>
+<div class="row">${ios?`<button class="btn yb" data-act="install">${L('ثبّت التطبيق أولاً','Install the app first')}</button>`:`<button class="btn yb" data-act="pushon">${L('فعّل التنبيهات','Turn on alerts')}</button>${INSTALL?`<button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" data-act="install">${L('ثبّت التطبيق','Install app')}</button>`:''}`}</div></div></section>`}
+async function installFlow(){if(INSTALL){INSTALL.prompt();const c=await INSTALL.userChoice;INSTALL=null;render();return}
+ sheet(`<h2>${L('ثبّت The Yard Club على جوالك','Install The Yard Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('ادخل برقمك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function enablePush(admin){if(isIOS&&!standalone())return installFlow();
+ if(!pushOK()||!SWR)return toast(L('جهازك أو متصفحك ما يدعم التنبيهات','This device or browser doesn’t support notifications'));
+ if(!admin&&!SESS.phone)return toast(L('ادخل برقمك أولاً','Enter your number first'));
+ const perm=await Notification.requestPermission();if(perm!=='granted')return toast(L('لازم تسمح بالإشعارات من إعدادات المتصفح','Allow notifications in your browser settings'));
+ try{const k=await sb.rpc('yard_push_key');let sub=await SWR.pushManager.getSubscription();if(!sub)sub=await SWR.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.data)});
+  const r=await sb.rpc('yard_push_subscribe',{p_phone:SESS.phone||null,p_sub:sub.toJSON(),p_admin:!!admin});if(r.error)throw r.error;
+  S.push='on';toast(L('تم تفعيل التنبيهات 🔔','Alerts are on 🔔'));render()}catch(x){console.error(x);toast(L('تعذّر تفعيل التنبيهات','Could not turn on alerts'))}}
+async function refreshPushState(){try{if(!pushOK())return;SWR=await navigator.serviceWorker.register('sw.js');const sub=await SWR.pushManager.getSubscription();S.push=sub&&Notification.permission==='granted'?'on':'off';
+ if(sub&&S.push==='on'&&(SESS.phone||ADMIN_UID))sb.rpc('yard_push_subscribe',{p_phone:SESS.phone||null,p_sub:sub.toJSON(),p_admin:!!ADMIN_UID})}catch(x){S.push='off'}}
+function startRT(){if(RT||!ADMIN_UID)return;RT=sb.channel('yard-admin');['yard_regs','yard_events','yard_notes','yard_players'].forEach(t=>RT.on('postgres_changes',{event:'*',schema:'public',table:t},()=>softReload()));RT.subscribe()}
+function busyUI(){return dirty||syncing||!$('#sheet').hidden||(document.activeElement&&document.activeElement.matches('input,textarea,select'))}
+function softReload(){clearTimeout(softReload.t);softReload.t=setTimeout(async()=>{if(busyUI())return softReload();await reload()},1500)}
 async function loadPublicOrAdmin(){let st=null;try{if(ADMIN_UID){await loadAdmin()}else st=await loadPublic()}catch(x){toast(L('تعذّر الاتصال — تأكد من الإنترنت','Connection problem — check your internet'))}if(ADMIN_UID){const me=DB.players.find(x=>x.phone===SESS.phone);if(me){SESS.me=me.id;DB.session.me=me.id;saveSess();return{me}}SESS.phone='';return null}return st}
 async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JSON.parse(localStorage.getItem('tyc-claim')||'null')}catch(x){}
   if(pend){const r=await sb.rpc('yard_claim_admin',{p_code:pend.c,p_name:pend.n});try{localStorage.removeItem('tyc-claim')}catch(x){}if(!r.error)return afterAdminAuth()}
   sheet(`<h2>${L('تفعيل حساب المنظّم','Activate organizer account')}</h2><p class="small">${L('أدخل رمز التسجيل اللي عطاك إياه مدير النادي.','Enter the sign-up code from the club manager.')}</p><label class="fld"><span>${L('الاسم','Name')}</span><input id="cl_n"></label><label class="fld"><span>${L('رمز التسجيل','Sign-up code')}</span><input id="cl_c" dir="ltr"></label><button class="btn wide" data-act="claim">${L('تفعيل','Activate')}</button>`);return}
- await loadAdmin();S.tab='events';S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];render()}
+ await loadAdmin();startRT();S.tab='events';S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];render()}
 (async()=>{try{const s0=JSON.parse(localStorage.getItem(KEY)||'null');if(s0)SESS={...SESS,...s0}}catch(x){}S.lang=SESS.lang||'ar';DB=emptyDB();
  $('#root').innerHTML=`<p class="empty" style="padding-top:40vh">${L('جاري التحميل…','Loading…')}</p>`;
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>sheet(`<h2>${L('كلمة مرور جديدة','New password')}</h2><label class="fld"><span>${L('كلمة المرور الجديدة','New password')}</span><input id="np" type="password" dir="ltr"></label><button class="btn wide" data-act="setpw">${L('حفظ','Save')}</button>`),300)});
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
  if(ADMIN_UID)S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];
- await reload()})();
+ await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
+ const q=new URLSearchParams(location.search);const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
+ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)location.href=e.data.open});
+ setInterval(()=>{if(!ADMIN_UID&&SESS.phone&&document.visibilityState==='visible'&&!busyUI())reload()},30000)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#sheet').hidden&&!dirty&&!document.activeElement.matches('input,textarea,select'))reload()});
 addEventListener('scroll',()=>{const b=$('.totop');if(b)b.hidden=scrollY<500},{passive:true});
 }
