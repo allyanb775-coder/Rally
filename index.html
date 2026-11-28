@@ -264,7 +264,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
-const TYPES={americano:['أمريكانو','Americano','#2346d8'],mexicano:['مكسيكانو','Mexicano','#d0501c'],sides:['يمين ويسار','Left & Right','#7440c9'],social:['سوشال','Social','#0d8577'],tournament:['بطولة','Tournament','#9a6a00']};
+const TYPES={americano:['أمريكانو','Americano','#2346d8'],mexicano:['مكسيكانو','Mexicano','#d0501c'],sides:['يمين ويسار','Left & Right','#7440c9'],social:['سوشال','Social','#0d8577'],friendly:['لعب ودي','Friendly play','#0a7fa8'],tournament:['بطولة','Tournament','#9a6a00']};
 const tName=t=>L(TYPES[t][0],TYPES[t][1]);const tCol=t=>TYPES[t][2];
 const LEVELS=['D','C-','C','C+','B-','B','B+','A'];
 const ST={pending:['بانتظار الموافقة','Awaiting approval','warn'],approved:['معتمد','Approved','ok'],waitlist:['قائمة الانتظار','Waiting list','blue'],cancel_req:['طلب إلغاء','Cancellation requested','bad'],cancelled:['ملغى','Cancelled','mute'],rejected:['غير معتمد','Not approved','mute'],solo:['يبحث عن شريك','Looking for a partner','blue']};
@@ -352,8 +352,8 @@ function notify(type,ev,r){DB.notes.unshift({id:uid(),type,eventId:ev.id,regId:r
 function audit(a,detail){const ad=adminObj();DB.audit.unshift({id:uid(),at:Date.now(),by:ad?ad.name:'—',a,detail:detail||''});DB.audit=DB.audit.slice(0,300)}
 const evTitle=ev=>ev.title+(ev.no?' #'+ev.no:'');
 const relDay=d=>d===ymd(new Date())?L('اليوم','Today'):d===dPlus(1)?L('غداً','Tomorrow'):fDate(d,{weekday:'long'});
-const EN_T={americano:'AMERICANO',mexicano:'MEXICANO',sides:'LEFT & RIGHT',social:'SOCIAL',tournament:'TOURNAMENT'};
-const TIMG={americano:'court',mexicano:'court',sides:'hands',social:'arena',tournament:'champions'};
+const EN_T={friendly:'FRIENDLY',americano:'AMERICANO',mexicano:'MEXICANO',sides:'LEFT & RIGHT',social:'SOCIAL',tournament:'TOURNAMENT'};
+const TIMG={friendly:'arena',americano:'court',mexicano:'court',sides:'hands',social:'arena',tournament:'champions'};
 function banner(ev){if(ev.img)return `<img src="${e(ev.img)}" alt="">`;const t=TIMG[ev.type]||'arena';
  return `<img src="img/${t}.jpg" alt="">${ev.type==='tournament'?'':`<span class="bov" dir="ltr"><span class="bt1">${EN_T[ev.type]}</span><span class="bt2">PADEL</span></span>`}`}
 function logoSvg(full){let g='';for(let x=16;x<=84;x+=4)g+=`M${x} 41V${full?66:70}`;for(let y=45;y<=(full?66:70);y+=4)g+=`M14 ${y}H86`;
@@ -501,7 +501,7 @@ V.event=p=>{const ev=EV(p.id);if(!ev)return top('',1)+`<main class="app"><p clas
 ${ev.notes?`<p class="mute" style="margin:12px 0 0">${e(ev.notes)}</p>`:''}</section>
 <section class="card">${box}</section>
 <section class="card"><h2>${L('من يلعب','Who’s playing')}</h2>${playersBlock(ev,r)}</section>${ev.type==='tournament'&&!past?soloBlock(ev,r):''}
-${res?`<h2>${L('النتائج','Results')}</h2>${res}`:(past&&ev.type!=='social'?`<p class="empty">${L('النتائج غير متوفرة بعد.','Results not available yet.')}</p>`:'')}</main>`};
+${res?`<h2>${L('النتائج','Results')}</h2>${res}`:(past&&ev.type!=='social'&&ev.type!=='friendly'?`<p class="empty">${L('النتائج غير متوفرة بعد.','Results not available yet.')}</p>`:'')}</main>`};
 
 V.me=()=>{const me=meObj();if(!me){S.stack=[{v:'events',p:{}}];return V.events()}
  const mine=DB.regs.filter(r=>inReg(r,me.id)&&r.status!=='cancelled').map(r=>({r,ev:EV(r.eventId)})).filter(x=>x.ev).sort((a,b)=>start(b.ev)-start(a.ev));
@@ -569,7 +569,7 @@ function settingsHTML(ad){const sup=ad.role==='super';
 <section class="card"><h2>${L('سجل العمليات','Activity log')}</h2>${DB.audit.length?DB.audit.slice(0,40).map(x=>`<div class="pr"><span><b>${e(L(x.a[0],x.a[1]))}</b><small>${e(x.detail)}</small></span><span class="meta">${e(x.by)} · ${ago(x.at)}</span></div>`).join(''):`<p class="empty">${L('لا يوجد نشاط بعد.','No activity yet.')}</p>`}</section></div></div>`}
 
 V.aevent=p=>{const ev=EV(p.id);if(!ev)return top('',1)+`<main class="app"><p class="empty">${L('الفعالية غير موجودة','Event not found')}</p></main>`;
- const tabs=[['regs',L('التسجيلات','Registrations')],...(ev.type==='tournament'?[]:[['courts',L('الملاعب','Courts')]]),['play',ev.type==='tournament'?L('جدول البطولة','Bracket'):L('الجولات والنتائج','Rounds')],['share',L('المشاركة','Share')],['edit',L('تعديل','Edit')]];
+ const tabs=[['regs',L('التسجيلات','Registrations')],...(ev.type==='tournament'?[]:[['courts',L('الملاعب','Courts')]]),...(ev.type==='friendly'?[]:[['play',ev.type==='tournament'?L('جدول البطولة','Bracket'):L('الجولات والنتائج','Rounds')]]),['share',L('المشاركة','Share')],['edit',L('تعديل','Edit')]];
  if(!tabs.some(t=>t[0]===S.etab))S.etab='regs';
  const panel={regs:regsPanel,courts:courtsPanel,play:playPanel,share:sharePanel,edit:x=>formHTML(x)}[S.etab](ev);
  return top(evTitle(ev),1)+`<main class="app wide"><p class="mute" style="margin:0 0 10px"><span class="pill" style="background:${tCol(ev.type)};color:#fff">${tName(ev.type)}</span> ${e(fDate(ev.date))} · ${fTime(ev.time)} · ${e(ev.venue)}</p>
