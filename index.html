@@ -843,7 +843,7 @@ async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JS
  $('#root').innerHTML=`<p class="empty" style="padding-top:40vh">${L('جاري التحميل…','Loading…')}</p>`;
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>sheet(`<h2>${L('كلمة مرور جديدة','New password')}</h2><label class="fld"><span>${L('كلمة المرور الجديدة','New password')}</span><input id="np" type="password" dir="ltr"></label><button class="btn wide" data-act="setpw">${L('حفظ','Save')}</button>`),300)});
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
- if(ADMIN_UID)S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];
+
  await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
  const q=new URLSearchParams(location.search);if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)location.href=e.data.open});
