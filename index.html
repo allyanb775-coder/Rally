@@ -244,6 +244,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .pbh{display:flex;justify-content:space-between;align-items:center;font-weight:700}.pbh b{font-size:20px;color:var(--courtd)}.pbr{display:flex;justify-content:space-between;gap:10px;font-size:14px}.pbr span{color:var(--mute)}.ib{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;text-align:end}
 .lvbox{min-height:48px;border:1.5px dashed var(--line);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 12px}.lvbox b{font-size:20px;color:var(--courtd)}.lvbox small{color:var(--mute);font-size:13px}
 .tag.sideL{background:#e8edff;color:#2346d8}.tag.sideR{background:#fff1d6;color:#8a5a00}
+.mecard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:18px;box-shadow:0 1px 3px rgba(16,24,40,.06)}.mehead{display:flex;align-items:center;gap:12px;margin-bottom:10px}.mehead b{font-size:18px;color:var(--courtd)}
+.merows{display:grid}.merows div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line)}.merows div:last-child{border-bottom:0}.merows span{color:var(--mute);font-size:14px}.merows b{font-size:16px;font-weight:600}
+.mecard .chg{display:block;margin:6px auto 0;font-size:14px}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-inline-start:6px;white-space:nowrap}
 @media(min-width:760px){.app.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}}
 @media(max-width:380px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -454,7 +457,7 @@ ${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسم�
  const mine=up.filter(x=>x.type!=='tournament'&&myReg(x));
  const open=up.filter(x=>x.type!=='tournament'&&x.visibility==='public'&&x.status==='open'&&!myReg(x));
  const days=[...new Set(open.map(x=>x.date))];
- return brandTop()+`<main class="app"><section class="mebar"><span class="av">${e([...me.name.trim()][0]||'?')}</span><span class="mid"><b>${e(me.name)}</b><small dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</small></span><button class="chg" data-act="signout">${L('تغيير الرقم','Change')}</button></section>
+ return brandTop()+`<main class="app"><section class="mecard"><div class="mehead"><span class="av">${e([...me.name.trim()][0]||'?')}</span><b>${e(DB.settings.club)}</b></div><div class="merows"><div><span>${L('الاسم','Name')}</span><b>${e(me.name)}</b></div><div><span>${L('المستوى','Level')}</span><b>${e(me.level||'—')}</b></div><div><span>${L('الجوال','Mobile')}</span><b dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</b></div></div><button class="chg" data-act="signout">${L('لست أنت؟ استخدم رقماً آخر','Not you? Use another number')}</button></section>
 
 ${tours.length?`<h2 class="sh">${L('البطولات','Tournaments')}</h2>${tours.map(tourCard).join('')}`:''}
 ${mine.length?`<h2 class="sh">${L('فعالياتك','Your events')}<small>${mine.length}</small></h2><div class="pgrid">${mine.map(pCard).join('')}</div>`:''}
