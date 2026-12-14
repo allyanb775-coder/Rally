@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Yard Club</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0b10"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Yard Club">
+<title>The Court Club</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b0b10"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Court Club">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -301,7 +301,7 @@ const fromRow=(k,r)=>{const m=TB[k][1],o={};for(const j in m)o[j]=r[m[j]]??(j===
 const toRow=(k,o)=>{const m=TB[k][1],r={};for(const j in m)if(j in o)r[m[j]]=o[j]===undefined?null:o[j];return r};
 let SESS={me:null,phone:'',lang:'ar'},SNAP={},ADMIN_UID=null,syncing=null,dirty=false;
 function saveSess(){try{localStorage.setItem(KEY,JSON.stringify(SESS))}catch(x){}}
-function emptyDB(){return{players:[],events:[],regs:[],thumbs:[],notes:[],audit:[],admins:[],settings:{club:'The Yard Club',whatsapp:'',signupCode:'',blockedPhones:[],bankName:'',bankHolder:'',iban:''},session:{me:null,admin:null,lang:SESS.lang}}}
+function emptyDB(){return{players:[],events:[],regs:[],thumbs:[],notes:[],audit:[],admins:[],settings:{club:'The Court Club',whatsapp:'',signupCode:'',blockedPhones:[],bankName:'',bankHolder:'',iban:''},session:{me:null,admin:null,lang:SESS.lang}}}
 function snapshot(){SNAP={};for(const k in TB){SNAP[k]={};DB[k].forEach(o=>SNAP[k][o.id]=JSON.stringify(toRow(k,o)))}SNAP.settings=JSON.stringify(DB.settings)}
 async function loadPublic(){const r=await sb.rpc('yard_state',{p_phone:SESS.phone||null,p_code:S.code||null});if(r.error)throw r.error;const st=r.data;
  const d=emptyDB();d.settings={...d.settings,club:st.settings.club,whatsapp:st.settings.whatsapp,bankName:st.settings.bank_name||'',bankHolder:st.settings.bank_holder||'',iban:st.settings.iban||''};d.players=st.players.map(x=>fromRow('players',x));d.events=st.events.map(x=>fromRow('events',x));d.regs=st.regs.map(x=>fromRow('regs',x));d.thumbs=st.thumbs.map(x=>fromRow('thumbs',x));
@@ -358,7 +358,7 @@ const EN_T={friendly:'FRIENDLY',americano:'AMERICANO',mexicano:'MEXICANO',sides:
 const TIMG={friendly:'arena',americano:'court',mexicano:'court',sides:'hands',social:'arena',tournament:'champions'};
 function banner(ev){if(ev.img)return `<img src="${e(ev.img)}" alt="">`;const t=TIMG[ev.type]||'arena';
  return `<img src="img/${t}.jpg" alt="">${ev.type==='tournament'?'':`<span class="bov" dir="ltr"><span class="bt1">${EN_T[ev.type]}</span><span class="bt2">PADEL</span></span>`}`}
-function logoSvg(full){return `<img src="logo-mark.png" alt="The Yard Club" style="display:block;width:100%;height:100%">`}
+function logoSvg(full){return `<img src="logo-mark.png" alt="The Court Club" style="display:block;width:100%;height:100%">`}
 const isBlocked=p=>p.blocked||DB.settings.blockedPhones.includes(p.phone);
 const unseen=()=>DB.notes.filter(n=>!n.seen).length;
 const waitPos=(ev,r)=>regs(ev,['waitlist']).sort((a,b)=>a.at-b.at).findIndex(x=>x.id===r.id)+1;
@@ -809,7 +809,7 @@ function pushCard(){if(S.push==='on')return '';const ios=isIOS&&!standalone();
  return `<section class="pushc"><span class="pi">${I.bell}</span><div><b>${L('خلك على اطلاع','Stay in the loop')}</b><p>${L('إشعار لما نعتمدك أو تطلع من الانتظار، وتذكير قبل فعاليتك بيوم، وتنبيه لما تطلع النتائج.','Get notified when you’re approved or off the waitlist, a reminder the day before, and when results are out.')}</p>
 <div class="row">${ios?`<button class="btn yb" data-act="install">${L('ثبّت التطبيق أولاً','Install the app first')}</button>`:`<button class="btn yb" data-act="pushon">${L('فعّل التنبيهات','Turn on alerts')}</button>${INSTALL?`<button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" data-act="install">${L('ثبّت التطبيق','Install app')}</button>`:''}`}</div></div></section>`}
 async function installFlow(){if(INSTALL){INSTALL.prompt();const c=await INSTALL.userChoice;INSTALL=null;render();return}
- sheet(`<h2>${L('ثبّت The Yard Club على جوالك','Install The Yard Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('ادخل برقمك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
+ sheet(`<h2>${L('ثبّت The Court Club على جوالك','Install The Court Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('ادخل برقمك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function enablePush(admin){if(isIOS&&!standalone())return installFlow();
  if(!pushOK()||!SWR)return toast(L('جهازك أو متصفحك ما يدعم التنبيهات','This device or browser doesn’t support notifications'));
