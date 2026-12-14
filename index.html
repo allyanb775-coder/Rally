@@ -845,7 +845,7 @@ async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JS
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
 
  await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
- const q=new URLSearchParams(location.search);if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
+ const q=new URLSearchParams(location.search);if(/admin\.html$/.test(location.pathname)&&!q.get('e')){go(adminObj()?'admin':'signin')}else if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)location.href=e.data.open});
  setInterval(()=>{if(!ADMIN_UID&&SESS.phone&&document.visibilityState==='visible'&&!busyUI())reload()},30000)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#sheet').hidden&&!dirty&&!document.activeElement.matches('input,textarea,select'))reload()});
