@@ -457,7 +457,7 @@ ${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسم�
  const mine=up.filter(x=>x.type!=='tournament'&&myReg(x));
  const open=up.filter(x=>x.type!=='tournament'&&x.visibility==='public'&&x.status==='open'&&!myReg(x));
  const days=[...new Set(open.map(x=>x.date))];
- return brandTop()+`<main class="app"><section class="mecard"><div class="mehead"><span class="av">${e([...me.name.trim()][0]||'?')}</span><b>${e(DB.settings.club)}</b></div><div class="merows"><div><span>${L('الاسم','Name')}</span><b>${e(me.name)}</b></div><div><span>${L('المستوى','Level')}</span><b>${e(me.level||'—')}</b></div><div><span>${L('الجوال','Mobile')}</span><b dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</b></div></div><button class="chg" data-act="signout">${L('لست أنت؟ استخدم رقماً آخر','Not you? Use another number')}</button></section>
+ return brandTop()+`<main class="app"><section class="mecard"><div class="mehead"><span class="av">${e([...me.name.trim()][0]||'?')}</span><b>${e(DB.settings.club)}</b></div><div class="merows"><div><span>${L('الاسم','Name')}</span><b>${e(me.name)}</b></div><div><span>${L('المستوى','Level')}</span><b>${e(me.level||'—')}</b></div><div><span>${L('الجوال','Mobile')}</span><b dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</b></div></div></section>
 
 ${tours.length?`<h2 class="sh">${L('البطولات','Tournaments')}</h2>${tours.map(tourCard).join('')}`:''}
 ${mine.length?`<h2 class="sh">${L('فعالياتك','Your events')}<small>${mine.length}</small></h2><div class="pgrid">${mine.map(pCard).join('')}</div>`:''}
