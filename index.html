@@ -455,7 +455,7 @@ ${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسم�
  const open=up.filter(x=>x.type!=='tournament'&&x.visibility==='public'&&x.status==='open'&&!myReg(x));
  const days=[...new Set(open.map(x=>x.date))];
  return brandTop()+`<main class="app"><section class="mebar"><span class="av">${e([...me.name.trim()][0]||'?')}</span><span class="mid"><b>${e(me.name)}</b><small dir="ltr">+966 ${me.phone.slice(0,2)} ${me.phone.slice(2,5)} ${me.phone.slice(5)}</small></span><button class="chg" data-act="signout">${L('تغيير الرقم','Change')}</button></section>
-<div class="qrow one"><button data-act="go" data-v="me">${I.user}${L('سجلي','My records')}</button></div>${pushCard()}
+
 ${tours.length?`<h2 class="sh">${L('البطولات','Tournaments')}</h2>${tours.map(tourCard).join('')}`:''}
 ${mine.length?`<h2 class="sh">${L('فعالياتك','Your events')}<small>${mine.length}</small></h2><div class="pgrid">${mine.map(pCard).join('')}</div>`:''}
 <h2 class="sh">${L('سجّل الحين','Sign up now')}<small>${open.length}</small></h2>${days.length?days.map(d=>{const l=open.filter(x=>x.date===d);return `<h3 class="dh">${e(relDay(d))}<small>${e(fDate(d,{day:'numeric',month:'long'}))}</small></h3><div class="pgrid">${l.map(pCard).join('')}</div>`}).join(''):`<p class="empty">${L('لا توجد فعاليات جديدة مفتوحة حاليًا.','No new events open right now.')}</p>`}
