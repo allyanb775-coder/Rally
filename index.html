@@ -418,7 +418,7 @@ function sheet(h){$('#shin').innerHTML=h;$('#sheet').hidden=false;const f=$('#sh
 function closeSheet(){$('#sheet').hidden=true;$('#shin').innerHTML=''}
 function ask(msg,fn,yes){S.onYes=fn;sheet(`<h2>${e(msg)}</h2><div class="row" style="margin-top:16px"><button class="btn bad" data-act="yes">${yes||L('تأكيد','Confirm')}</button><button class="btn ghost" data-act="close">${L('إلغاء','Cancel')}</button></div>`)}
 
-function brandTop(){const w=DB.settings.club.trim().split(' '),last=w.pop();return `<header class="top dk"><div class="hin bh"><span class="logo" dir="ltr"><span class="lg">${logoSvg(0)}</span><span class="ln">${e(w.join(' ').toUpperCase())} <span class="c">${e(last.toUpperCase())}</span></span></span><button class="lang" data-act="lang" aria-label="language">${S.lang==='ar'?'EN':'ع'}</button></div></header>`}
+function brandTop(){const w=DB.settings.club.trim().split(' '),last=w.pop();return `<header class="top dk"><div class="hin bh"><span class="logo" dir="ltr" data-act="logotap"><span class="lg">${logoSvg(0)}</span><span class="ln">${e(w.join(' ').toUpperCase())} <span class="c">${e(last.toUpperCase())}</span></span></span><button class="lang" data-act="lang" aria-label="language">${S.lang==='ar'?'EN':'ع'}</button></div></header>`}
 function playerNav(on){const b=(v,ic,l)=>`<button class="${on===v?'on':''}" data-act="nav" data-v="${v}">${ic}${l}</button>`;return `<nav class="nav">${b('events',I.trophy,L('الفعاليات','Events'))}${b('calendar',I.cal,L('التقويم','Calendar'))}${b('contact',I.chat,L('تواصل معنا','Contact us'))}</nav><button class="totop" data-act="totop" aria-label="top" hidden>${I.up}</button>`}
 function adminNav(){const n=unseen();const b=(t,ic,l,x)=>`<button class="${S.tab===t?'on':''}" data-act="tab" data-t="${t}">${ic}${l}${x||''}</button>`;
  return `<nav class="nav">${b('events',I.cal,L('الفعاليات','Events'))}${b('players',I.users,L('اللاعبون','Players'))}${b('alerts',I.bell,L('الوارد','Inbox'),n?`<span class="badge">${n}</span>`:'')}${b('settings',I.cog,L('الإعدادات','Settings'))}</nav>`}
@@ -448,7 +448,7 @@ V.events=()=>{const me=meObj();
  if(!me)return brandTop()+`<main class="app"><div class="biglogo">${logoSvg(1)}</div><section class="card"><h2 class="ttl">${e(DB.settings.club)}</h2><p class="mute" style="margin:0">${L('أدخل رقم جوالك للتسجيل ومشاهدة فعالياتك.','Enter your phone number to register and see your events.')}</p>
 <div class="phone"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
 ${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسمك ثم سجّل في أي فعالية.','New here? Add your name below, then register for an event.')}</div><label class="fld"><span>${L('الاسم الأول والعائلة','First and last name')}</span><input id="nm" autocomplete="name"></label><label class="fld"><span>${L('الجهة المفضلة','Preferred side')}</span><select id="nsd"><option value="">${L('أي جهة','Any')}</option><option value="L">${L('يسار','Left')}</option><option value="R">${L('يمين','Right')}</option></select></label><label class="fld"><span>${L('مستواك (1 مبتدئ — 7 محترف)','Your level (1 beginner — 7 pro)')}</span><select id="nlv">${LEVELS.map(l=>`<option ${l==='3'?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
-<button class="btn wide" data-act="phone">${L('متابعة','Continue')}</button></section><button class="link" data-act="go" data-v="signin">${L('دخول المنظّم','Organizer sign in')}</button></main>${playerNav('events')}`;
+<button class="btn wide" data-act="phone">${L('متابعة','Continue')}</button></section></main>${playerNav('events')}`;
  const up=DB.events.filter(x=>!isPast(x)).sort(byStart);
  const tours=up.filter(x=>x.type==='tournament'&&(x.visibility==='public'||myReg(x)));
  const mine=up.filter(x=>x.type!=='tournament'&&myReg(x));
@@ -544,7 +544,7 @@ V.club=()=>{const now=Date.now(),from=S.per==='week'?now-7*864e5:S.per==='month'
 <section class="card"><h2>${L('ترتيب اللاعبين','Player standings')}</h2>${rows.length?`<table><thead><tr><th>#</th><th>${L('اللاعب','Player')}</th><th class="n">${L('فعاليات','Events')}</th><th class="n">${L('فوز','Wins')}</th><th class="n">${L('النقاط','Pts')}</th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.id===me?'me':''}"><td>${i+1}</td><td>${e(pName(x.id))}${x.titles?` <span class="tag">${L(`${x.titles} بطولة`,`${x.titles} title`)}</span>`:''}</td><td class="n">${x.ev}</td><td class="n">${x.won}</td><td class="n"><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>`:`<p class="empty">${L('لا توجد نتائج في هذه الفترة.','No results in this period.')}</p>`}</section>
 <h2>${L('نشاط النادي','Club activity')}</h2>${recent.length?`<section class="card">${recent.map(x=>`<button class="pr click" data-act="open" data-id="${x.id}"><span><b>${e(x.title)}</b><small>${e(fDate(x.date,{day:'numeric',month:'short'}))} · ${tName(x.type)}</small></span><span class="meta">${L('الأول','Top')}: ${e(win(x))}</span></button>`).join('')}</section>`:`<p class="empty">${L('لا يوجد نشاط بعد.','No activity yet.')}</p>`}</main>`};
 V.contact=()=>brandTop()+`<main class="app"><section class="cdark"><span class="cnet"></span><div class="cin"><span class="lg2">${logoSvg(0)}</span><h2>${L('تبي تسأل عن فعالية؟','Got a question?')}</h2><p>${L('فريق النادي يرد عليك على واتساب — عن التسجيل، المستويات، أو أي شي يخص الملعب.','The club team answers on WhatsApp — sign-ups, levels, or anything about the courts.')}</p><b class="cnum" dir="ltr">+${e(DB.settings.whatsapp)}</b><a class="btn yb wide" href="https://wa.me/${e(DB.settings.whatsapp)}" target="_blank" rel="noopener">${I.wa}${L('ابدأ محادثة واتساب','Start a WhatsApp chat')}</a></div></section>
-<div class="hours"><span>${I.clock}${L('نرد عادة خلال ساعة','We usually reply within an hour')}</span></div><button class="link" data-act="go" data-v="signin">${L('دخول المنظّم','Organizer sign in')}</button></main>${playerNav('contact')}`;
+<div class="hours"><span>${I.clock}${L('نرد عادة خلال ساعة','We usually reply within an hour')}</span></div></main>${playerNav('contact')}`;
 V.signin=()=>top(L('دخول المنظّم','Organizer sign in'),1)+`<main class="app"><section class="card"><h2>${S.signup?L('إنشاء حساب منظّم','Create organizer account'):L('دخول المنظّم','Organizer sign in')}</h2>
 ${S.signup?`<label class="fld"><span>${L('الاسم','Name')}</span><input id="an" autocomplete="name"></label>`:''}
 <label class="fld"><span>${L('البريد الإلكتروني','Email address')}</span><input id="ae" type="email" dir="ltr" autocomplete="email"></label>
@@ -670,6 +670,7 @@ const A={
  lang(){S.lang=S.lang==='ar'?'en':'ar';SESS.lang=S.lang;saveSess();render()},
  go(d){go(d.v)},
  nav(d){S.stack=[{v:d.v,p:{}}];render();scrollTo(0,0)},
+ logotap(){S.taps=(S.taps||0)+1;clearTimeout(S.tapT);S.tapT=setTimeout(()=>S.taps=0,1500);if(S.taps>=5){S.taps=0;go(adminObj()?'admin':'signin')}},
  totop(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},
  async phone(){const raw=val('ph'),ph=normPhone(raw);if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
   if(!S.pendingPhone){SESS.phone=ph;const st=await loadPublicOrAdmin();if(st&&st.me){S.pendingPhone=null;render();return}SESS.phone='';S.pendingPhone=raw;render();g('nm')?.focus();return}
@@ -841,7 +842,7 @@ async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JS
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
  if(ADMIN_UID)S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];
  await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
- const q=new URLSearchParams(location.search);const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
+ const q=new URLSearchParams(location.search);if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open)location.href=e.data.open});
  setInterval(()=>{if(!ADMIN_UID&&SESS.phone&&document.visibilityState==='visible'&&!busyUI())reload()},30000)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#sheet').hidden&&!dirty&&!document.activeElement.matches('input,textarea,select'))reload()});
