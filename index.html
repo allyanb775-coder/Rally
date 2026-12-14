@@ -693,7 +693,7 @@ const A={
   let pp=null;if(ev.type==='tournament'&&!S.solo){pp=normPhone(val('pp'));if(!pp)return toast(L('أدخل جوال شريكك بشكل صحيح','Enter a valid partner mobile'))}
   if(ev.type==='sides'&&!S.side)return toast(L('اختر يمين أو يسار أولاً','Choose Left or Right first'));
   const r=await rpc('yard_register',{p_phone:SESS.phone,p_event:ev.id,p_side:S.side||'',p_partner_phone:pp,p_partner_name:val('pn')||null,p_solo:ev.type==='tournament'&&S.solo});if(r.err)return;
-  S.side='';const st=r.data;toast(st==='solo'?L('انضممت لقائمة الباحثين عن شريك','You joined the solo players list'):st==='waitlist'?L('تمت إضافتك لقائمة الانتظار','Placed on the waiting list'):st==='approved'?L('تم تسجيلك في الفعالية','You’re in the event'):L('تم إرسال طلبك — بانتظار الموافقة','Request sent — awaiting approval'));reload()},
+  S.side='';const st=r.data;toast(st==='solo'?L('انضممت لقائمة الباحثين عن شريك','You joined the solo players list'):st==='waitlist'?L('تمت إضافتك لقائمة الانتظار','Placed on the waiting list'):st==='approved'?L('تم تسجيلك في الفعالية','You’re in the event'):L('تم إرسال طلبك — بانتظار الموافقة','Request sent — awaiting approval'));await reload();setTimeout(promptPush,700)},
  cancel(d){const ev=EV(d.id),r=myReg(ev);if(!r)return;
   ask(r.status==='approved'?L('تطلب إلغاء تسجيلك؟','Request to cancel your spot?'):L('تسحب طلبك؟','Withdraw your request?'),async()=>{const x=await rpc('yard_cancel',{p_phone:SESS.phone,p_event:ev.id});if(x.err)return;toast(x.data==='cancel_req'?L('تم طلب الإلغاء — بانتظار تأكيد المنظّم','Cancellation requested — waiting for the organizer'):L('تم إلغاء طلبك','Request withdrawn'));reload()})},
  async undo(d){const x=await rpc('yard_undo_cancel',{p_phone:SESS.phone,p_event:d.id});if(x.err)return;toast(L('مقعدك باقٍ','Your spot is kept'));reload()},
@@ -719,8 +719,8 @@ const A={
  async payclaim(d){if(S.busy)return;const x=await rpc('yard_pay_claim',{p_phone:SESS.phone,p_event:d.id,p_receipt:S.rcpt||null});if(x.err)return;S.rcpt=null;toast(L('وصل المنظّم تنبيه — بيأكّد دفعك بعد ما يشيّك','The organizer has been notified and will confirm'));reload()},
  rcview(d){const r=DB.regs.find(x=>x.id===d.id);if(!r||!r.receipt)return;sheet(`<h2>${L('إيصال','Receipt')} — ${e(regName(r))}</h2><img src="${e(r.receipt)}" alt="" style="width:100%;border-radius:12px"><div class="row" style="margin-top:12px">${r.paid?'':`<button class="btn ok" data-act="paid" data-id="${r.id}">${L('تأكيد الدفع','Confirm payment')}</button>`}<button class="btn ghost" data-act="close">${L('إغلاق','Close')}</button></div>`)},
  paid(d){closeSheet();const r=DB.regs.find(x=>x.id===d.id);r.paid=!r.paid;audit(r.paid?['سجّل دفع','Marked paid']:['ألغى الدفع','Marked unpaid'],regName(r));save();render()},
- async pushon(d){await enablePush(d.admin==='1')},
- install(){installFlow()},
+ async pushon(d){closeSheet();await enablePush(d.admin==='1')},
+ install(){closeSheet();installFlow()},
  async logout(){if(RT){sb.removeChannel(RT);RT=null}await sb.auth.signOut();ADMIN_UID=null;S.stack=[{v:'events',p:{}}];reload()},
  tab(d){S.tab=d.t;S.stack=[{v:'events',p:{}},{v:'admin',p:{}}];render();scrollTo(0,0)},
  past(d){S.past=d.x==='1';render()},
@@ -814,6 +814,10 @@ function pushCard(){if(S.push==='on')return '';const ios=isIOS&&!standalone();
 async function installFlow(){if(INSTALL){INSTALL.prompt();const c=await INSTALL.userChoice;INSTALL=null;render();return}
  sheet(`<h2>${L('ثبّت The Court Club على جوالك','Install The Court Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('ادخل برقمك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function promptPush(){if(S.push==='on'||ADMIN_UID)return;const ios=isIOS&&!standalone();if(!ios&&(!pushOK()||!SWR))return;
+ if(!ios&&Notification.permission==='granted')return enablePush(false);if(!ios&&Notification.permission==='denied')return;
+ if(SESS.pushAsked&&Date.now()-SESS.pushAsked<7*864e5)return;SESS.pushAsked=Date.now();saveSess();
+ sheet(`<h2>${L('يوصلك تنبيه لما نعتمدك؟','Get notified when you’re approved?')}</h2><p class="mute">${L('نرسل لك إشعار لما يتعتمد طلبك، وتذكير قبل الفعالية بيوم.','We’ll notify you when your request is approved, plus a reminder the day before.')}</p>${ios?`<p class="small">${L('على الآيفون لازم تثبّت الموقع على الشاشة الرئيسية أول.','On iPhone, add the site to your home screen first.')}</p>`:''}<div class="row" style="margin-top:12px"><button class="btn" data-act="${ios?'install':'pushon'}">${ios?L('كيف أثبّته؟','How?'):L('إي، فعّلها','Yes, turn on')}</button><button class="btn ghost" data-act="close">${L('لاحقًا','Later')}</button></div>`)}
 async function enablePush(admin){if(isIOS&&!standalone())return installFlow();
  if(!pushOK()||!SWR)return toast(L('جهازك أو متصفحك ما يدعم التنبيهات','This device or browser doesn’t support notifications'));
  if(!admin&&!SESS.phone)return toast(L('ادخل برقمك أولاً','Enter your number first'));
