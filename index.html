@@ -242,6 +242,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .steps{padding-inline-start:20px;line-height:1.8}
 .payb{border:1.5px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px;margin-top:4px}.payb small{display:block;color:var(--mute);font-size:13px}.payb.ok{border-color:color-mix(in srgb,var(--ok) 40%,transparent);color:var(--ok)}.payb.wait{border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
 .pbh{display:flex;justify-content:space-between;align-items:center;font-weight:700}.pbh b{font-size:20px;color:var(--courtd)}.pbr{display:flex;justify-content:space-between;gap:10px;font-size:14px}.pbr span{color:var(--mute)}.ib{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;text-align:end}
+.lvbox{min-height:48px;border:1.5px dashed var(--line);border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 12px}.lvbox b{font-size:20px;color:var(--courtd)}.lvbox small{color:var(--mute);font-size:13px}
 .tag{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--line);color:var(--mute);margin-inline-start:6px;white-space:nowrap}
 @media(min-width:760px){.app.wide .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}}
 @media(max-width:380px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -516,7 +517,7 @@ V.me=()=>{const me=meObj();if(!me){S.stack=[{v:'events',p:{}}];return V.events()
  const res=x=>{if(x.ev.type==='tournament'||!x.ev.rounds.length)return '';const b=board(x.ev),i=b.findIndex(y=>y.id===me.id);return i<0?'':`<span class="pill blue">${L(`المركز ${i+1} من ${b.length} · ${b[i].pts} نقطة`,`#${i+1} of ${b.length} · ${b[i].pts} pts`)}</span>`};
  return top(L('سجلي','My records'),1)+`<main class="app"><section class="card"><h2>${e(me.name)}</h2><p class="mute" style="margin:0">${showPhone(me.phone)}</p>
 <label class="fld"><span>${L('الاسم','Name')}</span><input id="m_n" value="${e(me.name)}"></label>
-<div class="grid2"><label class="fld"><span>${L('المستوى','Level')}</span><select id="m_l">${LEVELS.map(l=>`<option ${me.level===l?'selected':''}>${l}</option>`).join('')}</select></label>
+<div class="grid2"><div class="fld"><span>${L('المستوى','Level')}</span><div class="lvbox"><b>${e(me.level)}</b><small>${L('يعدّله المنظّم','Set by the organizer')}</small></div></div>
 <label class="fld"><span>${L('الجهة المفضلة','Preferred side')}</span><select id="m_s"><option value="">${L('أي جهة','Either')}</option><option value="L" ${me.side==='L'?'selected':''}>${L('يسار','Left')}</option><option value="R" ${me.side==='R'?'selected':''}>${L('يمين','Right')}</option></select></label></div>
 <button class="btn wide" data-act="saveme">${L('حفظ','Save')}</button></section>
 <h2>${L('سجل فعالياتك','Your history')}</h2>${mine.length?`<section class="card">${mine.map(x=>`<button class="pr click" data-act="open" data-id="${x.ev.id}"><span><b>${e(x.ev.title)}</b><small>${e(fDate(x.ev.date,{day:'numeric',month:'short',year:'numeric'}))} · ${tName(x.ev.type)}</small></span><span class="cnt">${isPast(x.ev)&&res(x)?res(x):pill(x.r.status)}</span></button>`).join('')}</section>`:`<p class="empty">${L('لا يوجد سجل بعد.','No history yet.')}</p>`}
@@ -695,7 +696,7 @@ const A={
  cancel(d){const ev=EV(d.id),r=myReg(ev);if(!r)return;
   ask(r.status==='approved'?L('تطلب إلغاء تسجيلك؟','Request to cancel your spot?'):L('تسحب طلبك؟','Withdraw your request?'),async()=>{const x=await rpc('yard_cancel',{p_phone:SESS.phone,p_event:ev.id});if(x.err)return;toast(x.data==='cancel_req'?L('تم طلب الإلغاء — بانتظار تأكيد المنظّم','Cancellation requested — waiting for the organizer'):L('تم إلغاء طلبك','Request withdrawn'));reload()})},
  async undo(d){const x=await rpc('yard_undo_cancel',{p_phone:SESS.phone,p_event:d.id});if(x.err)return;toast(L('مقعدك باقٍ','Your spot is kept'));reload()},
- async saveme(){const n=val('m_n');if(n.length<2)return toast(L('اكتب اسمك','Enter your name'));const x=await rpc('yard_player_update',{p_phone:SESS.phone,p_name:n,p_level:val('m_l'),p_side:val('m_s')});if(x.err)return;toast(L('تم الحفظ','Saved'));reload()},
+ async saveme(){const n=val('m_n');if(n.length<2)return toast(L('اكتب اسمك','Enter your name'));const x=await rpc('yard_player_update',{p_phone:SESS.phone,p_name:n,p_level:null,p_side:val('m_s')});if(x.err)return;toast(L('تم الحفظ','Saved'));reload()},
  signupT(){S.signup=!S.signup;render()},
  async asignin(){const em=val('ae').toLowerCase(),pw=g('ap').value;if(!em||!pw)return toast(L('أدخل البريد وكلمة المرور','Enter email and password'));
   const r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)return toast(/confirm/i.test(r.error.message)?L('فعّل حسابك من الرابط اللي وصلك على البريد أولاً','Confirm your email first'):L('البريد أو كلمة المرور غير صحيحة','Wrong email or password'));
