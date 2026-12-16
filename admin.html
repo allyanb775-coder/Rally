@@ -684,9 +684,9 @@ function render(){const c=cur();if(ADMIN_V.includes(c.v)&&!adminObj()){S.stack[S
 const g=id=>document.getElementById(id);
 const val=id=>(g(id)?.value||'').trim();
 const A={
-  async otpsend(){const em=(g('lem')?val('lem'):S.otpEmail||'').toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));
+  async otpsend(){if(S.otpSending)return;const em=(g('lem')?val('lem'):S.otpEmail||'').toLowerCase().trim();if(!/^\S+@\S+\.\S+$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));
   if(S.otpWait&&Date.now()<S.otpWait)return toast(L(`انتظر ${Math.ceil((S.otpWait-Date.now())/1000)} ثانية قبل الإرسال مرة ثانية`,`Wait ${Math.ceil((S.otpWait-Date.now())/1000)}s before sending again`));
-  S.busy=true;const r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}});S.busy=false;
+  S.busy=true;S.otpSending=true;let r;try{r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}})}finally{S.busy=false;S.otpSending=false}
   if(r.error){console.error(r.error);return toast(/rate|seconds|too many/i.test(r.error.message||'')?L('طلبات كثيرة — حاول بعد دقيقة','Too many requests — try again in a minute'):L('تعذّر إرسال الكود، حاول مرة ثانية','Could not send the code, try again'))}
   S.otpEmail=em;S.otpWait=Date.now()+60000;toast(L('أرسلنا الكود على إيميلك','Code sent to your email'));render();g('otp')?.focus()},
   otpback(){S.otpEmail=null;render();g('lem')?.focus()},
