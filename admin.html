@@ -448,9 +448,8 @@ V.welcome=()=>{const me=meObj(),ad=adminObj();return `${top('',0)}<main class="a
 <p class="small">${L('نسخة تجريبية — البيانات محفوظة في هذا المتصفح فقط.','Demo version — data is saved in this browser only.')}</p></section></main>`};
 
 function loginBox(){
- if(S.authStep==='profile')return `<p class="mute" style="margin:0">${L('خطوة أخيرة: أكمل بياناتك عشان المنظّم يقدر يتواصل معك.','Last step: add your details so the organizer can reach you.')}</p>
-<label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
-<div class="info">${L('إذا سجّلت عندنا قبل برقمك، اكتب نفس الرقم ويرجع لك حسابك وتسجيلاتك.','Registered before with your number? Use the same number to get your account back.')}</div>
+ if(S.authStep==='profile')return `<p class="mute" style="margin:0">${L('أهلاً فيك! خطوة أخيرة: عرّفنا عليك.','Welcome! One last step: tell us about you.')}</p>
+${S.pendingPhone?'':`<label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>`}
 <label class="fld"><span>${L('الاسم الأول والعائلة','First and last name')}</span><input id="nm" autocomplete="name"></label><label class="fld"><span>${L('خانة اللعب','Playing position')}</span><select id="nsd"><option value="">${L('أي جهة','Any')}</option><option value="L">${L('يسار','Left')}</option><option value="R">${L('يمين','Right')}</option></select></label><label class="fld"><span>${L('مستواك (1 مبتدئ — 7 محترف)','Your level (1 beginner — 7 pro)')}</span><select id="nlv">${LEVELS.map(l=>`<option ${l==='3'?'selected':''}>${l}</option>`).join('')}</select></label>
 <button class="btn wide" data-act="phone">${L('حفظ ومتابعة','Save and continue')}</button>
 <button class="btn ghost wide" style="margin-top:8px" data-act="signout">${L('خروج','Sign out')}</button>`;
@@ -458,12 +457,18 @@ function loginBox(){
 <label class="fld"><span>${L('كود الدخول','Sign-in code')}</span><input id="otp" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:.3em;text-align:center;font-size:1.3em"></label>
 <button class="btn wide" data-act="otpverify">${L('دخول','Sign in')}</button>
 <p class="small" style="text-align:center">${L('ما وصلك؟ شيك على Spam، أو','Not there? Check Spam, or')} <a href="#" data-act="otpsend">${L('أرسل الكود مرة ثانية','send it again')}</a> · <a href="#" data-act="otpback">${L('غيّر الإيميل','change email')}</a></p>`;
- return `<p class="mute" style="margin:0">${L('أدخل إيميلك ويوصلك كود دخول للتسجيل ومشاهدة فعالياتك.','Enter your email and we’ll send you a sign-in code to register and see your events.')}</p>
-<label class="fld"><span>${L('البريد الإلكتروني','Email address')}</span><input id="lem" type="email" inputmode="email" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
+ return `<p class="mute" style="margin:0">${L('أدخل جوالك وإيميلك، ويوصلك كود الدخول على الإيميل.','Enter your mobile and email — we’ll email you a sign-in code.')}</p>
+<label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
+<label class="fld"><span>${L('البريد الإلكتروني','Email address')}</span><input id="lem" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${e(S.lastEmail||'')}"></label>
 <button class="btn wide" data-act="otpsend">${L('أرسل الكود','Send code')}</button>`}
-async function afterPlayerAuth(){const m=await sb.rpc('yard_me');
- if(m.data){SESS.phone=m.data.phone;SESS.me=m.data.id;saveSess();S.authStep=null;await reload();render();toast(L(`أهلاً ${m.data.name}!`,`Welcome, ${m.data.name}!`))}
- else{S.authStep='profile';render();g('ph')?.focus()}}
+async function afterPlayerAuth(){const done=p=>{SESS.phone=p.phone;SESS.me=p.id;saveSess();S.authStep=null;S.pendingPhone=null;reload().then(()=>{render();toast(L(`أهلاً ${p.name}!`,`Welcome, ${p.name}!`))})};
+ const m=await sb.rpc('yard_me');if(m.data)return done(m.data);
+ if(S.pendingPhone){const r=await sb.rpc('yard_player_create',{p_phone:S.pendingPhone,p_name:'',p_side:'',p_level:'3'});
+  if(!r.error)return done(r.data);
+  const msg=r.error.message||'';
+  if(msg.includes('phone_taken')){toast(L('هذا الرقم مربوط بإيميل ثاني — ادخل بنفس الإيميل أو تواصل مع المنظّم','This number is linked to another email — use that email or contact the organizer'));await sb.auth.signOut();S.pendingPhone=null;S.authStep=null;return render()}
+  if(msg.includes('blocked')){toast(L('تعذّر التسجيل','Could not register'));await sb.auth.signOut();S.pendingPhone=null;S.authStep=null;return render()}}
+ S.authStep='profile';render();g('nm')?.focus()}
 
 V.events=()=>{const me=meObj();
  if(!me)return brandTop()+`<main class="app"><div class="biglogo">${logoSvg(1)}</div><section class="card"><h2 class="ttl">${e(DB.settings.club)}</h2>${loginBox()}</section></main>${playerNav('events')}`;
@@ -684,7 +689,7 @@ function render(){const c=cur();if(ADMIN_V.includes(c.v)&&!adminObj()){S.stack[S
 const g=id=>document.getElementById(id);
 const val=id=>(g(id)?.value||'').trim();
 const A={
-  async otpsend(){if(S.otpSending)return;const em=(g('lem')?val('lem'):S.otpEmail||'').toLowerCase().trim();if(!/^\S+@\S+\.\S+$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));
+  async otpsend(){if(S.otpSending)return;const onForm=!!g('lem');if(onForm){const ph=normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));S.pendingPhone=ph}const em=(onForm?val('lem'):S.otpEmail||'').toLowerCase().trim();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));S.lastEmail=em;
   if(S.otpWait&&Date.now()<S.otpWait)return toast(L(`انتظر ${Math.ceil((S.otpWait-Date.now())/1000)} ثانية قبل الإرسال مرة ثانية`,`Wait ${Math.ceil((S.otpWait-Date.now())/1000)}s before sending again`));
   S.busy=true;S.otpSending=true;let r;try{r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}})}finally{S.busy=false;S.otpSending=false}
   if(r.error){console.error(r.error);return toast(/rate|seconds|too many/i.test(r.error.message||'')?L('طلبات كثيرة — حاول بعد دقيقة','Too many requests — try again in a minute'):L('تعذّر إرسال الكود، حاول مرة ثانية','Could not send the code, try again'))}
@@ -700,7 +705,7 @@ const A={
  nav(d){S.stack=[{v:d.v,p:{}}];render();scrollTo(0,0)},
  logotap(){S.taps=(S.taps||0)+1;clearTimeout(S.tapT);S.tapT=setTimeout(()=>S.taps=0,1500);if(S.taps>=5){S.taps=0;go(adminObj()?'admin':'signin')}},
  totop(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},
- async phone(){const ph=normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
+ async phone(){const ph=S.pendingPhone||normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
   const nm=val('nm');if(nm.length<2)return toast(L('اكتب اسمك أولاً','Enter your name first'));
   const r=await rpc('yard_player_create',{p_phone:ph,p_name:nm,p_side:val('nsd'),p_level:val('nlv')||'3'});if(r.err)return;
   SESS.phone=ph;SESS.me=r.data.id;saveSess();S.authStep=null;toast(L(`أهلاً ${r.data.name}!`,`Welcome, ${r.data.name}!`));reload()},
@@ -829,7 +834,7 @@ const CH={
 document.addEventListener('click',evt=>{const b=evt.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){if(b.tagName==='A')evt.preventDefault();f(b.dataset,b,evt)}});
 document.addEventListener('change',evt=>{const el=evt.target.closest('[data-ch]');if(el&&CH[el.dataset.ch])CH[el.dataset.ch](el.dataset,el)});
 document.addEventListener('input',evt=>{if(evt.target.dataset.in==='ps'){S.q=evt.target.value;const l=g('plist');if(l)l.innerHTML=plist()}});
-document.addEventListener('keydown',evt=>{if(evt.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(evt.key==='Enter'&&evt.target.tagName==='INPUT'){const id=evt.target.id;if(id==='ph'||id==='nm')A.phone();else if(id==='lem')A.otpsend();else if(id==='otp')A.otpverify();else if(id==='ap'||id==='ae'||id==='ac')(S.signup?A.asignup:A.asignin)();else if(id==='code')A.code()}});
+document.addEventListener('keydown',evt=>{if(evt.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(evt.key==='Enter'&&evt.target.tagName==='INPUT'){const id=evt.target.id;if((id==='ph'||id==='lem')&&g('lem'))A.otpsend();else if(id==='ph'||id==='nm')A.phone();else if(id==='otp')A.otpverify();else if(id==='ap'||id==='ae'||id==='ac')(S.signup?A.asignup:A.asignin)();else if(id==='code')A.code()}});
 
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
