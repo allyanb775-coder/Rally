@@ -328,7 +328,7 @@ async function sync(){if(syncing){await syncing}if(!dirty)return;dirty=false;syn
   SNAP[k]=cur}
  const sj=JSON.stringify(DB.settings);if(SNAP.settings!==sj){const st=DB.settings;const r=await sb.from('yard_settings').update({club:st.club,whatsapp:st.whatsapp,signup_code:st.signupCode,blocked_phones:st.blockedPhones,bank_name:st.bankName||'',bank_holder:st.bankHolder||'',iban:st.iban||''}).eq('id',1);if(r.error)throw r.error;SNAP.settings=sj}
  }catch(x){console.error(x);toast(L('تعذّر حفظ التعديل — أعدنا تحميل البيانات','Couldn’t save — data reloaded'));await loadAdmin();render()}finally{syncing=null}})();await syncing;if(dirty)sync()}
-const ERR={bad_phone:['رقم الجوال غير صحيح','Invalid mobile number'],bad_name:['اكتب اسمك','Enter your name'],blocked:['تعذّر التسجيل','Could not register'],no_player:['سجّل دخولك برقمك أولاً','Enter your number first'],closed:['التسجيل مغلق لهذه الفعالية','Registration is closed'],already:['أنت مسجّل مسبقًا','Already registered'],partner_phone:['أدخل جوال شريكك بشكل صحيح','Enter a valid partner mobile'],partner_self:['الشريك لازم يكون شخص آخر','Your partner must be someone else'],partner_name:['اكتب اسم شريكك','Enter your partner’s name'],partner_taken:['شريكك مسجّل في فريق آخر','Your partner is already on a team'],side:['اختر يمين أو يسار أولاً','Choose Left or Right first'],deadline:['انتهى وقت الإلغاء','Cancellation closed'],no_reg:['ما لقينا تسجيلك','Registration not found'],not_solo:['سجّل كـ«أبحث عن شريك» أولاً','Register as solo first'],bad_code:['رمز التسجيل غير صحيح','Wrong sign-up code']};
+const ERR={bad_phone:['رقم الجوال غير صحيح','Invalid mobile number'],bad_name:['اكتب اسمك','Enter your name'],blocked:['تعذّر التسجيل','Could not register'],no_player:['سجّل دخولك بإيميلك أولاً','Sign in with your email first'],auth:['سجّل دخولك بإيميلك أولاً','Sign in with your email first'],phone_taken:['هذا الرقم مربوط بإيميل ثاني — تواصل مع المنظّم','This number is linked to another email — contact the organizer'],closed:['التسجيل مغلق لهذه الفعالية','Registration is closed'],already:['أنت مسجّل مسبقًا','Already registered'],partner_phone:['أدخل جوال شريكك بشكل صحيح','Enter a valid partner mobile'],partner_self:['الشريك لازم يكون شخص آخر','Your partner must be someone else'],partner_name:['اكتب اسم شريكك','Enter your partner’s name'],partner_taken:['شريكك مسجّل في فريق آخر','Your partner is already on a team'],side:['اختر يمين أو يسار أولاً','Choose Left or Right first'],deadline:['انتهى وقت الإلغاء','Cancellation closed'],no_reg:['ما لقينا تسجيلك','Registration not found'],not_solo:['سجّل كـ«أبحث عن شريك» أولاً','Register as solo first'],bad_code:['رمز التسجيل غير صحيح','Wrong sign-up code']};
 async function rpc(fn,args){S.busy=true;const r=await sb.rpc(fn,args);S.busy=false;if(r.error){const k=Object.keys(ERR).find(k=>(r.error.message||'').includes(k));toast(k?L(ERR[k][0],ERR[k][1]):L('صار خطأ، حاول مرة ثانية','Something went wrong, try again'));return {err:true}}return {data:r.data}}
 
 /* ---------- helpers ---------- */
@@ -447,11 +447,26 @@ V.welcome=()=>{const me=meObj(),ad=adminObj();return `${top('',0)}<main class="a
 <p class="wa">${L('تواصل معنا على واتساب','Contact us on WhatsApp')}: <a href="https://wa.me/${e(DB.settings.whatsapp)}" target="_blank" rel="noopener"><span dir="ltr">+${e(DB.settings.whatsapp)}</span></a></p>
 <p class="small">${L('نسخة تجريبية — البيانات محفوظة في هذا المتصفح فقط.','Demo version — data is saved in this browser only.')}</p></section></main>`};
 
+function loginBox(){
+ if(S.authStep==='profile')return `<p class="mute" style="margin:0">${L('خطوة أخيرة: أكمل بياناتك عشان المنظّم يقدر يتواصل معك.','Last step: add your details so the organizer can reach you.')}</p>
+<label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
+<div class="info">${L('إذا سجّلت عندنا قبل برقمك، اكتب نفس الرقم ويرجع لك حسابك وتسجيلاتك.','Registered before with your number? Use the same number to get your account back.')}</div>
+<label class="fld"><span>${L('الاسم الأول والعائلة','First and last name')}</span><input id="nm" autocomplete="name"></label><label class="fld"><span>${L('خانة اللعب','Playing position')}</span><select id="nsd"><option value="">${L('أي جهة','Any')}</option><option value="L">${L('يسار','Left')}</option><option value="R">${L('يمين','Right')}</option></select></label><label class="fld"><span>${L('مستواك (1 مبتدئ — 7 محترف)','Your level (1 beginner — 7 pro)')}</span><select id="nlv">${LEVELS.map(l=>`<option ${l==='3'?'selected':''}>${l}</option>`).join('')}</select></label>
+<button class="btn wide" data-act="phone">${L('حفظ ومتابعة','Save and continue')}</button>
+<button class="btn ghost wide" style="margin-top:8px" data-act="signout">${L('خروج','Sign out')}</button>`;
+ if(S.otpEmail)return `<p class="mute" style="margin:0">${L('أرسلنا كود دخول إلى','We sent a sign-in code to')} <b dir="ltr">${e(S.otpEmail)}</b></p>
+<label class="fld"><span>${L('كود الدخول','Sign-in code')}</span><input id="otp" inputmode="numeric" dir="ltr" maxlength="10" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:.3em;text-align:center;font-size:1.3em"></label>
+<button class="btn wide" data-act="otpverify">${L('دخول','Sign in')}</button>
+<p class="small" style="text-align:center">${L('ما وصلك؟ شيك على Spam، أو','Not there? Check Spam, or')} <a href="#" data-act="otpsend">${L('أرسل الكود مرة ثانية','send it again')}</a> · <a href="#" data-act="otpback">${L('غيّر الإيميل','change email')}</a></p>`;
+ return `<p class="mute" style="margin:0">${L('أدخل إيميلك ويوصلك كود دخول للتسجيل ومشاهدة فعالياتك.','Enter your email and we’ll send you a sign-in code to register and see your events.')}</p>
+<label class="fld"><span>${L('البريد الإلكتروني','Email address')}</span><input id="lem" type="email" inputmode="email" dir="ltr" autocomplete="email" placeholder="name@example.com"></label>
+<button class="btn wide" data-act="otpsend">${L('أرسل الكود','Send code')}</button>`}
+async function afterPlayerAuth(){const m=await sb.rpc('yard_me');
+ if(m.data){SESS.phone=m.data.phone;SESS.me=m.data.id;saveSess();S.authStep=null;await reload();render();toast(L(`أهلاً ${m.data.name}!`,`Welcome, ${m.data.name}!`))}
+ else{S.authStep='profile';render();g('ph')?.focus()}}
+
 V.events=()=>{const me=meObj();
- if(!me)return brandTop()+`<main class="app"><div class="biglogo">${logoSvg(1)}</div><section class="card"><h2 class="ttl">${e(DB.settings.club)}</h2><p class="mute" style="margin:0">${L('أدخل رقم جوالك للتسجيل ومشاهدة فعالياتك.','Enter your phone number to register and see your events.')}</p>
-<div class="phone"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
-${S.pendingPhone?`<div class="info">${L('أول مرة هنا؟ اكتب اسمك ثم سجّل في أي فعالية.','New here? Add your name below, then register for an event.')}</div><label class="fld"><span>${L('الاسم الأول والعائلة','First and last name')}</span><input id="nm" autocomplete="name"></label><label class="fld"><span>${L('خانة اللعب','Playing position')}</span><select id="nsd"><option value="">${L('أي جهة','Any')}</option><option value="L">${L('يسار','Left')}</option><option value="R">${L('يمين','Right')}</option></select></label><label class="fld"><span>${L('مستواك (1 مبتدئ — 7 محترف)','Your level (1 beginner — 7 pro)')}</span><select id="nlv">${LEVELS.map(l=>`<option ${l==='3'?'selected':''}>${l}</option>`).join('')}</select></label>`:''}
-<button class="btn wide" data-act="phone">${L('متابعة','Continue')}</button></section></main>${playerNav('events')}`;
+ if(!me)return brandTop()+`<main class="app"><div class="biglogo">${logoSvg(1)}</div><section class="card"><h2 class="ttl">${e(DB.settings.club)}</h2>${loginBox()}</section></main>${playerNav('events')}`;
  const up=DB.events.filter(x=>!isPast(x)).sort(byStart);
  const tours=up.filter(x=>x.type==='tournament'&&(x.visibility==='public'||myReg(x)));
  const mine=up.filter(x=>x.type!=='tournament'&&myReg(x));
@@ -669,18 +684,27 @@ function render(){const c=cur();if(ADMIN_V.includes(c.v)&&!adminObj()){S.stack[S
 const g=id=>document.getElementById(id);
 const val=id=>(g(id)?.value||'').trim();
 const A={
+  async otpsend(){const em=(g('lem')?val('lem'):S.otpEmail||'').toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));
+  if(S.otpWait&&Date.now()<S.otpWait)return toast(L(`انتظر ${Math.ceil((S.otpWait-Date.now())/1000)} ثانية قبل الإرسال مرة ثانية`,`Wait ${Math.ceil((S.otpWait-Date.now())/1000)}s before sending again`));
+  S.busy=true;const r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}});S.busy=false;
+  if(r.error){console.error(r.error);return toast(/rate|seconds|too many/i.test(r.error.message||'')?L('طلبات كثيرة — حاول بعد دقيقة','Too many requests — try again in a minute'):L('تعذّر إرسال الكود، حاول مرة ثانية','Could not send the code, try again'))}
+  S.otpEmail=em;S.otpWait=Date.now()+60000;toast(L('أرسلنا الكود على إيميلك','Code sent to your email'));render();g('otp')?.focus()},
+  otpback(){S.otpEmail=null;render();g('lem')?.focus()},
+  async otpverify(){const t=val('otp').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');if(t.length<6)return toast(L('اكتب الكود كامل','Enter the full code'));
+  S.busy=true;const r=await sb.auth.verifyOtp({email:S.otpEmail,token:t,type:'email'});S.busy=false;
+  if(r.error)return toast(L('الكود غلط أو انتهى — اطلب كود جديد','Wrong or expired code — request a new one'));
+  S.otpEmail=null;await afterPlayerAuth()},
  back(){if(S.stack.length>1)S.stack.pop();else S.stack=[{v:'events',p:{}}];S.side='';render()},
  lang(){S.lang=S.lang==='ar'?'en':'ar';SESS.lang=S.lang;saveSess();render()},
  go(d){go(d.v)},
  nav(d){S.stack=[{v:d.v,p:{}}];render();scrollTo(0,0)},
  logotap(){S.taps=(S.taps||0)+1;clearTimeout(S.tapT);S.tapT=setTimeout(()=>S.taps=0,1500);if(S.taps>=5){S.taps=0;go(adminObj()?'admin':'signin')}},
  totop(){scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})},
- async phone(){const raw=val('ph'),ph=normPhone(raw);if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
-  if(!S.pendingPhone){SESS.phone=ph;const st=await loadPublicOrAdmin();if(st&&st.me){S.pendingPhone=null;render();return}SESS.phone='';S.pendingPhone=raw;render();g('nm')?.focus();return}
+ async phone(){const ph=normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
   const nm=val('nm');if(nm.length<2)return toast(L('اكتب اسمك أولاً','Enter your name first'));
   const r=await rpc('yard_player_create',{p_phone:ph,p_name:nm,p_side:val('nsd'),p_level:val('nlv')||'3'});if(r.err)return;
-  SESS.phone=ph;SESS.me=r.data.id;saveSess();S.pendingPhone=null;toast(L(`أهلاً ${nm}!`,`Welcome, ${nm}!`));reload()},
- signout(){SESS.me=null;SESS.phone='';saveSess();DB.session.me=null;S.pendingPhone=null;S.stack=[{v:'events',p:{}}];reload()},
+  SESS.phone=ph;SESS.me=r.data.id;saveSess();S.authStep=null;toast(L(`أهلاً ${r.data.name}!`,`Welcome, ${r.data.name}!`));reload()},
+  signout(){if(!ADMIN_UID)sb.auth.signOut();S.authStep=null;S.otpEmail=null;SESS.me=null;SESS.phone='';saveSess();DB.session.me=null;S.pendingPhone=null;S.stack=[{v:'events',p:{}}];reload()},
  day(d){S.day=S.day===d.d?null:d.d;render()},
  cm(d){S.cm+=+d.x;S.cd=null;render()},
  cd(d){S.cd=d.d;render()},
@@ -805,7 +829,7 @@ const CH={
 document.addEventListener('click',evt=>{const b=evt.target.closest('[data-act]');if(!b)return;const f=A[b.dataset.act];if(f){if(b.tagName==='A')evt.preventDefault();f(b.dataset,b,evt)}});
 document.addEventListener('change',evt=>{const el=evt.target.closest('[data-ch]');if(el&&CH[el.dataset.ch])CH[el.dataset.ch](el.dataset,el)});
 document.addEventListener('input',evt=>{if(evt.target.dataset.in==='ps'){S.q=evt.target.value;const l=g('plist');if(l)l.innerHTML=plist()}});
-document.addEventListener('keydown',evt=>{if(evt.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(evt.key==='Enter'&&evt.target.tagName==='INPUT'){const id=evt.target.id;if(id==='ph'||id==='nm')A.phone();else if(id==='ap'||id==='ae'||id==='ac')(S.signup?A.asignup:A.asignin)();else if(id==='code')A.code()}});
+document.addEventListener('keydown',evt=>{if(evt.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(evt.key==='Enter'&&evt.target.tagName==='INPUT'){const id=evt.target.id;if(id==='ph'||id==='nm')A.phone();else if(id==='lem')A.otpsend();else if(id==='otp')A.otpverify();else if(id==='ap'||id==='ae'||id==='ac')(S.signup?A.asignup:A.asignin)();else if(id==='code')A.code()}});
 
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -816,7 +840,7 @@ function pushCard(){if(S.push==='on')return '';const ios=isIOS&&!standalone();
  return `<section class="pushc"><span class="pi">${I.bell}</span><div><b>${L('خلك على اطلاع','Stay in the loop')}</b><p>${L('إشعار لما نعتمدك أو تطلع من الانتظار، وتذكير قبل فعاليتك بيوم، وتنبيه لما تطلع النتائج.','Get notified when you’re approved or off the waitlist, a reminder the day before, and when results are out.')}</p>
 <div class="row">${ios?`<button class="btn yb" data-act="install">${L('ثبّت التطبيق أولاً','Install the app first')}</button>`:`<button class="btn yb" data-act="pushon">${L('فعّل التنبيهات','Turn on alerts')}</button>${INSTALL?`<button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" data-act="install">${L('ثبّت التطبيق','Install app')}</button>`:''}`}</div></div></section>`}
 async function installFlow(){if(INSTALL){INSTALL.prompt();const c=await INSTALL.userChoice;INSTALL=null;render();return}
- sheet(`<h2>${L('ثبّت The Court Club على جوالك','Install The Court Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('ادخل برقمك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
+ sheet(`<h2>${L('ثبّت The Court Club على جوالك','Install The Court Club')}</h2><ol class="steps"><li>${L('اضغط زر <b>المشاركة</b> في Safari (المربع اللي فيه سهم لفوق).','Tap the <b>Share</b> button in Safari (square with an up arrow).')}</li><li>${L('اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.','Choose <b>Add to Home Screen</b>.')}</li><li>${L('افتح التطبيق من أيقونة TYC على شاشتك.','Open the app from the TYC icon on your home screen.')}</li><li>${L('سجّل دخولك بإيميلك واضغط <b>«فعّل التنبيهات»</b>.','Enter your number and tap <b>Turn on alerts</b>.')}</li></ol><p class="small">${L('آيفون يسمح بالإشعارات بس للمواقع المثبّتة على الشاشة الرئيسية.','iPhone only allows notifications for sites added to the home screen.')}</p><button class="btn wide" data-act="close">${L('تمام','OK')}</button>`)}
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 async function promptPush(){if(S.push==='on'||ADMIN_UID)return;const ios=isIOS&&!standalone();if(!ios&&(!pushOK()||!SWR))return;
  if(!ios&&Notification.permission==='granted')return enablePush(false);if(!ios&&Notification.permission==='denied')return;
@@ -824,7 +848,7 @@ async function promptPush(){if(S.push==='on'||ADMIN_UID)return;const ios=isIOS&&
  sheet(`<h2>${L('يوصلك تنبيه لما نعتمدك؟','Get notified when you’re approved?')}</h2><p class="mute">${L('نرسل لك إشعار لما يتعتمد طلبك، وتذكير قبل الفعالية بيوم.','We’ll notify you when your request is approved, plus a reminder the day before.')}</p>${ios?`<p class="small">${L('على الآيفون لازم تثبّت الموقع على الشاشة الرئيسية أول.','On iPhone, add the site to your home screen first.')}</p>`:''}<div class="row" style="margin-top:12px"><button class="btn" data-act="${ios?'install':'pushon'}">${ios?L('كيف أثبّته؟','How?'):L('إي، فعّلها','Yes, turn on')}</button><button class="btn ghost" data-act="close">${L('لاحقًا','Later')}</button></div>`)}
 async function enablePush(admin){if(isIOS&&!standalone())return installFlow();
  if(!pushOK()||!SWR)return toast(L('جهازك أو متصفحك ما يدعم التنبيهات','This device or browser doesn’t support notifications'));
- if(!admin&&!SESS.phone)return toast(L('ادخل برقمك أولاً','Enter your number first'));
+ if(!admin&&!SESS.phone)return toast(L('سجّل دخولك بإيميلك أولاً','Sign in with your email first'));
  const perm=await Notification.requestPermission();if(perm!=='granted')return toast(L('لازم تسمح بالإشعارات من إعدادات المتصفح','Allow notifications in your browser settings'));
  try{const k=await sb.rpc('yard_push_key');let sub=await SWR.pushManager.getSubscription();if(!sub)sub=await SWR.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.data)});
   const r=await sb.rpc('yard_push_subscribe',{p_phone:SESS.phone||null,p_sub:sub.toJSON(),p_admin:!!admin});if(r.error)throw r.error;
@@ -843,6 +867,7 @@ async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JS
  $('#root').innerHTML=`<p class="empty" style="padding-top:40vh">${L('جاري التحميل…','Loading…')}</p>`;
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>sheet(`<h2>${L('كلمة مرور جديدة','New password')}</h2><label class="fld"><span>${L('كلمة المرور الجديدة','New password')}</span><input id="np" type="password" dir="ltr"></label><button class="btn wide" data-act="setpw">${L('حفظ','Save')}</button>`),300)});
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
+ if(data.session&&!ADMIN_UID){const m=await sb.rpc('yard_me');if(m.data){SESS.phone=m.data.phone;SESS.me=m.data.id}else{SESS.phone='';SESS.me=null;S.authStep='profile'}saveSess()}else if(!data.session&&SESS.phone){SESS.phone='';SESS.me=null;saveSess()}
 
  await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
  const q=new URLSearchParams(location.search);if(/admin\.html$/.test(location.pathname)&&!q.get('e')){go(adminObj()?'admin':'signin')}else if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
