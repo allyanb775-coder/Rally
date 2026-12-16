@@ -315,6 +315,7 @@ async function loadPublic(){const r=await sb.rpc('yard_state',{p_phone:SESS.phon
 async function loadAdmin(){const d=emptyDB();const q=await Promise.all(Object.keys(TB).map(k=>sb.from(TB[k][0]).select('*').limit(5000)));
  let i=0;for(const k in TB){const r=q[i++];if(r.error)throw r.error;d[k]=r.data.map(x=>fromRow(k,x))}
  d.audit.sort((a,b)=>b.at-a.at);d.notes.sort((a,b)=>b.at-a.at);
+ {const cr=await sb.from('yard_claims').select('*').eq('status','pending').order('at');d.claims=cr.error?[]:cr.data}
  const st=await sb.from('yard_settings').select('*').eq('id',1).single();if(st.error)throw st.error;d.settings={club:st.data.club,whatsapp:st.data.whatsapp,signupCode:st.data.signup_code,blockedPhones:st.data.blocked_phones||[],bankName:st.data.bank_name||'',bankHolder:st.data.bank_holder||'',iban:st.data.iban||''};
  if(SESS.phone){const me=d.players.find(x=>x.phone===SESS.phone);SESS.me=me?me.id:null}d.session.me=SESS.me;d.session.admin=ADMIN_UID;DB=d;snapshot()}
 async function reload(){try{if(ADMIN_UID&&await isAdmin())await loadAdmin();else{ADMIN_UID=null;await loadPublic()}}catch(x){console.error(x);toast(L('تعذّر الاتصال — تأكد من الإنترنت','Connection problem — check your internet'))}render()}
@@ -423,7 +424,7 @@ function ask(msg,fn,yes){S.onYes=fn;sheet(`<h2>${e(msg)}</h2><div class="row" st
 
 function brandTop(){const w=DB.settings.club.trim().split(' '),last=w.pop();return `<header class="top dk"><div class="hin bh"><span class="logo" dir="ltr" data-act="logotap"><span class="lg">${logoSvg(0)}</span><span class="ln">${e(w.join(' ').toUpperCase())} <span class="c">${e(last.toUpperCase())}</span></span></span><button class="lang" data-act="lang" aria-label="language">${S.lang==='ar'?'EN':'ع'}</button></div></header>`}
 function playerNav(on){const b=(v,ic,l)=>`<button class="${on===v?'on':''}" data-act="nav" data-v="${v}">${ic}${l}</button>`;return `<nav class="nav">${b('events',I.trophy,L('الفعاليات','Events'))}${b('contact',I.chat,L('تواصل معنا','Contact us'))}</nav><button class="totop" data-act="totop" aria-label="top" hidden>${I.up}</button>`}
-function adminNav(){const n=unseen();const b=(t,ic,l,x)=>`<button class="${S.tab===t?'on':''}" data-act="tab" data-t="${t}">${ic}${l}${x||''}</button>`;
+function adminNav(){const n=unseen()+((DB.claims||[]).length);const b=(t,ic,l,x)=>`<button class="${S.tab===t?'on':''}" data-act="tab" data-t="${t}">${ic}${l}${x||''}</button>`;
  return `<nav class="nav">${b('events',I.cal,L('الفعاليات','Events'))}${b('players',I.users,L('اللاعبون','Players'))}${b('alerts',I.bell,L('الوارد','Inbox'),n?`<span class="badge">${n}</span>`:'')}${b('settings',I.cog,L('الإعدادات','Settings'))}</nav>`}
 
 const daysTo=ev=>Math.round((new Date(ev.date+'T12:00')-new Date(ymd(new Date())+'T12:00'))/864e5);
@@ -448,7 +449,11 @@ V.welcome=()=>{const me=meObj(),ad=adminObj();return `${top('',0)}<main class="a
 <p class="small">${L('نسخة تجريبية — البيانات محفوظة في هذا المتصفح فقط.','Demo version — data is saved in this browser only.')}</p></section></main>`};
 
 function loginBox(){
- if(S.authStep==='profile')return `<p class="mute" style="margin:0">${L('أهلاً فيك! خطوة أخيرة: عرّفنا عليك.','Welcome! One last step: tell us about you.')}</p>
+ if(S.authStep==='claim')return `<p class="mute" style="margin:0">${L('رقمك مسجّل عندنا من قبل. أرسلنا طلب للمنظّم يتأكد إنه رقمك، وبعد موافقته يرجع لك حسابك وتسجيلاتك.','This number is already registered. We asked the organizer to confirm it’s yours — once approved, your account and registrations come back.')}</p>
+<div class="info">${L('ما تحتاج تسوي شي ثاني. ارجع للموقع بعد شوي أو اضغط «تحقّق الحين».','Nothing else to do. Come back later or tap “Check now”.')}</div>
+<button class="btn wide" data-act="claimcheck">${L('تحقّق الحين','Check now')}</button>
+<button class="btn ghost wide" style="margin-top:8px" data-act="signout">${L('خروج','Sign out')}</button>`;
+ if(S.authStep==='profile')return `<p class="mute" style="margin:0">${L('أهلاً فيك! خطوة أخيرة: عرّفنا عليك.','Welcome! One last step: tell us about you.')}</p>${S.claimRejected?`<div class="info">${L('المنظّم ما وافق على ربط الرقم السابق. اكتب رقمك أنت، أو تواصل مع المنظّم.','The organizer did not approve the previous number. Enter your own number or contact the organizer.')}</div>`:''}
 ${S.pendingPhone?'':`<label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>`}
 <label class="fld"><span>${L('الاسم الأول والعائلة','First and last name')}</span><input id="nm" autocomplete="name"></label><label class="fld"><span>${L('خانة اللعب','Playing position')}</span><select id="nsd"><option value="">${L('أي جهة','Any')}</option><option value="L">${L('يسار','Left')}</option><option value="R">${L('يمين','Right')}</option></select></label><label class="fld"><span>${L('مستواك (1 مبتدئ — 7 محترف)','Your level (1 beginner — 7 pro)')}</span><select id="nlv">${LEVELS.map(l=>`<option ${l==='3'?'selected':''}>${l}</option>`).join('')}</select></label>
 <button class="btn wide" data-act="phone">${L('حفظ ومتابعة','Save and continue')}</button>
@@ -461,13 +466,13 @@ ${S.pendingPhone?'':`<label class="fld"><span>${L('رقم الجوال','Mobile 
 <label class="fld"><span>${L('رقم الجوال','Mobile number')}</span></label><div class="phone" style="margin-top:0"><span class="cc" dir="ltr">SA +966</span><input id="ph" inputmode="tel" dir="ltr" placeholder="5X XXX XXXX" value="${e(S.pendingPhone||'')}" autocomplete="tel" aria-label="${L('رقم الجوال','Mobile number')}"></div>
 <label class="fld"><span>${L('البريد الإلكتروني','Email address')}</span><input id="lem" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="name@example.com" value="${e(S.lastEmail||'')}"></label>
 <button class="btn wide" data-act="otpsend">${L('أرسل الكود','Send code')}</button>`}
-async function afterPlayerAuth(){const done=p=>{SESS.phone=p.phone;SESS.me=p.id;saveSess();S.authStep=null;S.pendingPhone=null;reload().then(()=>{render();toast(L(`أهلاً ${p.name}!`,`Welcome, ${p.name}!`))})};
+async function afterPlayerAuth(){const done=p=>{SESS.phone=p.phone;SESS.me=p.id;saveSess();S.authStep=null;S.pendingPhone=null;S.claimRejected=false;reload().then(()=>{render();toast(L(`أهلاً ${p.name}!`,`Welcome, ${p.name}!`))})};
  const m=await sb.rpc('yard_me');if(m.data)return done(m.data);
  if(S.pendingPhone){const r=await sb.rpc('yard_player_create',{p_phone:S.pendingPhone,p_name:'',p_side:'',p_level:'3'});
-  if(!r.error)return done(r.data);
-  const msg=r.error.message||'';
-  if(msg.includes('phone_taken')){toast(L('هذا الرقم مربوط بإيميل ثاني — ادخل بنفس الإيميل أو تواصل مع المنظّم','This number is linked to another email — use that email or contact the organizer'));await sb.auth.signOut();S.pendingPhone=null;S.authStep=null;return render()}
-  if(msg.includes('blocked')){toast(L('تعذّر التسجيل','Could not register'));await sb.auth.signOut();S.pendingPhone=null;S.authStep=null;return render()}}
+  if(!r.error&&r.data&&r.data.claim){S.authStep='claim';return render()}
+  if(!r.error&&r.data&&r.data.id)return done(r.data);
+  if(r.error&&(r.error.message||'').includes('blocked')){toast(L('تعذّر التسجيل','Could not register'));await sb.auth.signOut();S.pendingPhone=null;S.authStep=null;return render()}}
+ else{const c=await sb.rpc('yard_my_claim');if(c.data&&c.data.status==='pending'){S.authStep='claim';return render()}if(c.data&&c.data.status==='rejected')S.claimRejected=true}
  S.authStep='profile';render();g('nm')?.focus()}
 
 V.events=()=>{const me=meObj();
@@ -581,10 +586,16 @@ V.admin=()=>{const ad=adminObj();let body='';
  if(S.tab==='events'){const list=DB.events.filter(x=>S.past?isPast(x):!isPast(x)).sort((a,b)=>S.past?start(b)-start(a):start(a)-start(b));
   body=`<div class="row" style="margin-bottom:12px"><div class="seg" style="margin:0"><button class="${S.past?'':'on'}" data-act="past" data-x="0">${L('القادمة','Upcoming')}</button><button class="${S.past?'on':''}" data-act="past" data-x="1">${L('السابقة','Past')}</button></div><button class="btn" style="flex:0 0 auto" data-act="newev">+ ${L('فعالية جديدة','New event')}</button></div><div class="cols">${list.length?list.map(x=>evCard(x,'aopen')).join(''):`<p class="empty">${L('لا توجد فعاليات.','No events.')}</p>`}</div>`}
  if(S.tab==='players')body=`<div class="row" style="margin-bottom:12px"><input id="ps" data-in="ps" value="${e(S.q)}" placeholder="${L('ابحث بالاسم أو الجوال','Search name or mobile')}" aria-label="search"><button class="btn" style="flex:0 0 auto" data-act="addplayer">+ ${L('لاعب','Player')}</button></div><section class="card" id="plist">${plist()}</section>`;
- if(S.tab==='alerts')body=`<div class="row" style="margin-bottom:8px;align-items:center"><h2 style="margin:0">${L('الوارد','Inbox')}</h2>${unseen()?`<button class="btn soft sm" style="flex:0 0 auto" data-act="allseen">${L('تحديد الكل كمقروء','Mark all read')}</button>`:''}</div><section class="card">${DB.notes.length?DB.notes.slice(0,80).map(n=>`<button class="alert ${n.seen?'':'new'}" data-act="seen" data-id="${n.id}">${e(noteText(n))}<small class="meta" style="display:block">${ago(n.at)}</small></button>`).join(''):`<p class="empty">${L('لا توجد تنبيهات.','No notifications.')}</p>`}</section>`;
+ if(S.tab==='alerts')body=claimsCard()+`<div class="row" style="margin-bottom:8px;align-items:center"><h2 style="margin:0">${L('الوارد','Inbox')}</h2>${unseen()?`<button class="btn soft sm" style="flex:0 0 auto" data-act="allseen">${L('تحديد الكل كمقروء','Mark all read')}</button>`:''}</div><section class="card">${DB.notes.length?DB.notes.slice(0,80).map(n=>`<button class="alert ${n.seen?'':'new'}" data-act="seen" data-id="${n.id}">${e(noteText(n))}<small class="meta" style="display:block">${ago(n.at)}</small></button>`).join(''):`<p class="empty">${L('لا توجد تنبيهات.','No notifications.')}</p>`}</section>`;
  if(S.tab==='settings')body=settingsHTML(ad);
  return top(L('لوحة المنظّم','Organizer'),1)+`<main class="app wide">${body}</main>${adminNav()}`};
 
+function claimsCard(){const cl=DB.claims||[];if(!cl.length)return '';
+ return `<h2 style="margin:0 0 8px">${L('طلبات ربط أرقام','Number claims')} <span class="badge">${cl.length}</span></h2><section class="card" style="margin-bottom:16px">${cl.map(c=>{const p=P(c.player_id);const nm=p?p.name:'—',ph=p?showPhone(p.phone):'';
+  const head=c.kind==='taken'?L('⚠️ رقم مكرر','⚠️ Duplicate number'):L('حساب قديم بدون إيميل','Old account, no email yet');
+  const body=c.kind==='taken'?L(`الرقم ${ph} (${nm}) مربوط بإيميل <b dir="ltr">${e(c.prev_email||'—')}</b>، والحين <b dir="ltr">${e(c.email)}</b> يقول إنه رقمه.`,`${ph} (${nm}) is linked to <b dir="ltr">${e(c.prev_email||'—')}</b>; now <b dir="ltr">${e(c.email)}</b> says it’s theirs.`)
+   :L(`<b dir="ltr">${e(c.email)}</b> يبي يربط حساب «${e(nm)}» ورقمه ${ph}.`,`<b dir="ltr">${e(c.email)}</b> wants to take over “${e(nm)}” (${ph}).`);
+  return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${head}</b><p class="small" style="margin:4px 0 8px">${body}<br><span class="meta">${ago(c.at)}</span></p><div class="row"><button class="btn sm" data-act="claimok" data-id="${c.id}">${c.kind==='taken'?L('انقل الرقم له','Give them the number'):L('وافق','Approve')}</button><button class="btn soft sm" data-act="claimno" data-id="${c.id}">${L('ارفض','Reject')}</button></div></div>`}).join('')}</section>`}
 function noteText(n){const ev=EV(n.eventId),r=DB.regs.find(x=>x.id===n.regId),who=regName(r),t=ev?ev.title:'—';
  return n.type==='new'?L(`${who} سجّل في «${t}»`,`${who} registered for “${t}”`):n.type==='waitlist'?L(`${who} انضم لقائمة الانتظار في «${t}»`,`${who} joined the waiting list for “${t}”`):n.type==='pay'?L(`${who} يقول إنه حوّل المبلغ لـ«${t}»`,`${who} says they paid for “${t}”`):n.type==='solo'?L(`${who} يبحث عن شريك في «${t}»`,`${who} is looking for a partner in “${t}”`):L(`${who} طلب إلغاء تسجيله في «${t}»`,`${who} asked to cancel “${t}”`)}
 function plist(){const q=S.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');const l=DB.players.filter(p=>!q||p.name.toLowerCase().includes(q)||(qd&&p.phone.includes(qd.replace(/^0/,'')))).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
@@ -689,6 +700,9 @@ function render(){const c=cur();if(ADMIN_V.includes(c.v)&&!adminObj()){S.stack[S
 const g=id=>document.getElementById(id);
 const val=id=>(g(id)?.value||'').trim();
 const A={
+  async claimcheck(){await afterPlayerAuth();if(S.authStep==='claim')toast(L('الطلب لسا عند المنظّم','Still waiting for the organizer'))},
+  async claimok(d){const c=(DB.claims||[]).find(x=>x.id===d.id);if(!c)return;S.busy=true;const r=await sb.rpc('yard_claim_decide',{p_id:d.id,p_approve:true});S.busy=false;if(r.error)return toast(L('تعذّر — حدّث الصفحة','Failed — refresh the page'));toast(L('تم الربط','Linked'));await reload();render()},
+  async claimno(d){S.busy=true;const r=await sb.rpc('yard_claim_decide',{p_id:d.id,p_approve:false});S.busy=false;if(r.error)return toast(L('تعذّر — حدّث الصفحة','Failed — refresh the page'));toast(L('تم الرفض','Rejected'));await reload();render()},
   async otpsend(){if(S.otpSending)return;const onForm=!!g('lem');if(onForm){const ph=normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));S.pendingPhone=ph}const em=(onForm?val('lem'):S.otpEmail||'').toLowerCase().trim();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(em))return toast(L('أدخل بريدًا صحيحًا','Enter a valid email'));S.lastEmail=em;
   if(S.otpWait&&Date.now()<S.otpWait)return toast(L(`انتظر ${Math.ceil((S.otpWait-Date.now())/1000)} ثانية قبل الإرسال مرة ثانية`,`Wait ${Math.ceil((S.otpWait-Date.now())/1000)}s before sending again`));
   S.busy=true;S.otpSending=true;let r;try{r=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:true}})}finally{S.busy=false;S.otpSending=false}
@@ -708,7 +722,8 @@ const A={
  async phone(){const ph=S.pendingPhone||normPhone(val('ph'));if(!ph)return toast(L('أدخل رقم جوال صحيح','Enter a valid mobile number'));
   const nm=val('nm');if(nm.length<2)return toast(L('اكتب اسمك أولاً','Enter your name first'));
   const r=await rpc('yard_player_create',{p_phone:ph,p_name:nm,p_side:val('nsd'),p_level:val('nlv')||'3'});if(r.err)return;
-  SESS.phone=ph;SESS.me=r.data.id;saveSess();S.authStep=null;toast(L(`أهلاً ${r.data.name}!`,`Welcome, ${r.data.name}!`));reload()},
+  if(r.data&&r.data.claim){S.pendingPhone=ph;S.authStep='claim';return render()}
+  SESS.phone=ph;SESS.me=r.data.id;saveSess();S.authStep=null;S.claimRejected=false;toast(L(`أهلاً ${r.data.name}!`,`Welcome, ${r.data.name}!`));reload()},
   signout(){if(!ADMIN_UID)sb.auth.signOut();S.authStep=null;S.otpEmail=null;SESS.me=null;SESS.phone='';saveSess();DB.session.me=null;S.pendingPhone=null;S.stack=[{v:'events',p:{}}];reload()},
  day(d){S.day=S.day===d.d?null:d.d;render()},
  cm(d){S.cm+=+d.x;S.cd=null;render()},
@@ -872,7 +887,7 @@ async function afterAdminAuth(){if(!(await isAdmin())){let pend=null;try{pend=JS
  $('#root').innerHTML=`<p class="empty" style="padding-top:40vh">${L('جاري التحميل…','Loading…')}</p>`;
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>sheet(`<h2>${L('كلمة مرور جديدة','New password')}</h2><label class="fld"><span>${L('كلمة المرور الجديدة','New password')}</span><input id="np" type="password" dir="ltr"></label><button class="btn wide" data-act="setpw">${L('حفظ','Save')}</button>`),300)});
  const {data}=await sb.auth.getSession();if(data.session){ADMIN_UID=data.session.user.id;if(!(await isAdmin()))ADMIN_UID=null}
- if(data.session&&!ADMIN_UID){const m=await sb.rpc('yard_me');if(m.data){SESS.phone=m.data.phone;SESS.me=m.data.id}else{SESS.phone='';SESS.me=null;S.authStep='profile'}saveSess()}else if(!data.session&&SESS.phone){SESS.phone='';SESS.me=null;saveSess()}
+ if(data.session&&!ADMIN_UID){const m=await sb.rpc('yard_me');if(m.data){SESS.phone=m.data.phone;SESS.me=m.data.id}else{SESS.phone='';SESS.me=null;const c=await sb.rpc('yard_my_claim');S.authStep=c.data&&c.data.status==='pending'?'claim':'profile';S.claimRejected=!!(c.data&&c.data.status==='rejected')}saveSess()}else if(!data.session&&SESS.phone){SESS.phone='';SESS.me=null;saveSess()}
 
  await reload();if(ADMIN_UID)startRT();await refreshPushState();render();
  const q=new URLSearchParams(location.search);if(/admin\.html$/.test(location.pathname)&&!q.get('e')){go(adminObj()?'admin':'signin')}else if(q.has('admin')&&!q.get('e')){history.replaceState(null,'',location.pathname);go(adminObj()?'admin':'signin')}const qe=q.get('e');if(qe){history.replaceState(null,'',location.pathname);if(q.get('admin')&&adminObj()&&EV(qe)){S.etab='regs';go('aevent',{id:qe})}else if(EV(qe))go('event',{id:qe})}
